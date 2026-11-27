@@ -1,63 +1,41 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../models/note_item.dart';
+import '../models/diary_entry.dart';
 
 class StorageService {
-  static const String keyDarkMode = 'app_theme_dark_mode';
-  static const String keyUsername = 'user_display_name';
-  static const String keyNotes = 'notes_list';
+  static const String _keyDiaryEntries = 'geotagged_diary_entries';
 
-  final SharedPreferences prefs;
+  final SharedPreferences _prefs;
 
-  StorageService(this.prefs);
+  StorageService(this._prefs);
 
   static Future<StorageService> getInstance() async {
     final prefs = await SharedPreferences.getInstance();
     return StorageService(prefs);
   }
 
-  // Dark Mode Persistence
-  bool getIsDarkMode() {
-    return prefs.getBool(keyDarkMode) ?? false;
-  }
-
-  Future<bool> setDarkMode(bool isDark) async {
-    return await prefs.setBool(keyDarkMode, isDark);
-  }
-
-  // Username String Persistence
-  String getUsername() {
-    final String? name = prefs.getString(keyUsername);
-    if (name == null || name.trim().isEmpty) {
-      return 'Guest User';
-    }
-    return name;
-  }
-
-  Future<bool> setUsername(String username) async {
-    return await prefs.setString(keyUsername, username.trim());
-  }
-
-  // Notes List JSON Serialization & Persistence
-  List<NoteItem> getNotes() {
-    final String? jsonStr = prefs.getString(keyNotes);
-    if (jsonStr == null || jsonStr.trim().isEmpty) {
+  List<DiaryEntry> getDiaryEntries() {
+    final String? jsonString = _prefs.getString(_keyDiaryEntries);
+    if (jsonString == null || jsonString.isEmpty) {
       return [];
     }
     try {
-      final List<dynamic> decoded = jsonDecode(jsonStr) as List<dynamic>;
-      return decoded
-          .map((item) => NoteItem.fromJson(item as Map<String, dynamic>))
+      final List<dynamic> jsonList = jsonDecode(jsonString) as List<dynamic>;
+      return jsonList
+          .map((item) => DiaryEntry.fromJson(item as Map<String, dynamic>))
           .toList();
-    } catch (_) {
+    } catch (e) {
       return [];
     }
   }
 
-  Future<bool> saveNotes(List<NoteItem> notes) async {
-    final List<Map<String, dynamic>> rawList =
-        notes.map((note) => note.toJson()).toList();
-    final String jsonString = jsonEncode(rawList);
-    return await prefs.setString(keyNotes, jsonString);
+  Future<bool> saveDiaryEntries(List<DiaryEntry> entries) async {
+    final List<Map<String, dynamic>> jsonList =
+        entries.map((e) => e.toJson()).toList();
+    return await _prefs.setString(_keyDiaryEntries, jsonEncode(jsonList));
+  }
+
+  Future<bool> clearDiaryEntries() async {
+    return await _prefs.remove(_keyDiaryEntries);
   }
 }

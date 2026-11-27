@@ -2,177 +2,182 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tasks/main.dart';
-import 'package:tasks/models/note_item.dart';
-import 'package:tasks/screens/notes_vault_screen.dart';
+import 'package:tasks/models/diary_entry.dart';
 import 'package:tasks/services/storage_service.dart';
 
 void main() {
-  group('NoteItem Serialization Tests', () {
-    test('toJson and fromJson convert model correctly', () {
-      final note = NoteItem(
-        id: '123',
-        title: 'Buy Groceries',
-        dateText: '2026-11-20 14:00',
-        isCompleted: true,
+  group('DiaryEntry Serialization & Model Tests', () {
+    test('toJson and fromJson convert DiaryEntry model correctly', () {
+      final entry = DiaryEntry(
+        id: '1001',
+        imagePath: '/path/to/photo.jpg',
+        caption: 'Campus Quad at Narxoz',
+        latitude: 43.238949,
+        longitude: 76.889709,
+        accuracy: 12.4,
+        timestamp: '2026-11-24 14:30:15',
       );
 
-      final jsonMap = note.toJson();
-      expect(jsonMap['id'], '123');
-      expect(jsonMap['title'], 'Buy Groceries');
-      expect(jsonMap['dateText'], '2026-11-20 14:00');
-      expect(jsonMap['isCompleted'], true);
+      final jsonMap = entry.toJson();
+      expect(jsonMap['id'], '1001');
+      expect(jsonMap['imagePath'], '/path/to/photo.jpg');
+      expect(jsonMap['caption'], 'Campus Quad at Narxoz');
+      expect(jsonMap['latitude'], 43.238949);
+      expect(jsonMap['longitude'], 76.889709);
+      expect(jsonMap['accuracy'], 12.4);
+      expect(jsonMap['timestamp'], '2026-11-24 14:30:15');
 
-      final deserialized = NoteItem.fromJson(jsonMap);
-      expect(deserialized.id, '123');
-      expect(deserialized.title, 'Buy Groceries');
-      expect(deserialized.dateText, '2026-11-20 14:00');
-      expect(deserialized.isCompleted, true);
+      final deserialized = DiaryEntry.fromJson(jsonMap);
+      expect(deserialized.id, '1001');
+      expect(deserialized.imagePath, '/path/to/photo.jpg');
+      expect(deserialized.caption, 'Campus Quad at Narxoz');
+      expect(deserialized.latitude, 43.238949);
+      expect(deserialized.longitude, 76.889709);
+      expect(deserialized.accuracy, 12.4);
+      expect(deserialized.timestamp, '2026-11-24 14:30:15');
+    });
+
+    test('formattedCoordinates formats N/S and E/W correctly', () {
+      final entry1 = DiaryEntry(
+        id: '1',
+        imagePath: '',
+        caption: '',
+        latitude: 43.238949,
+        longitude: 76.889709,
+        accuracy: 5.0,
+        timestamp: '',
+      );
+      expect(entry1.formattedCoordinates, '43.2389° N, 76.8897° E');
+
+      final entry2 = DiaryEntry(
+        id: '2',
+        imagePath: '',
+        caption: '',
+        latitude: -12.3456,
+        longitude: -45.6789,
+        accuracy: 5.0,
+        timestamp: '',
+      );
+      expect(entry2.formattedCoordinates, '12.3456° S, 45.6789° W');
     });
   });
 
   group('StorageService Unit Tests', () {
-    test('Default values fallback correctly', () async {
+    test('Default diary entries fallback to empty list', () async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final storage = StorageService(prefs);
 
-      expect(storage.getIsDarkMode(), false);
-      expect(storage.getUsername(), 'Guest User');
-      expect(storage.getNotes(), isEmpty);
+      expect(storage.getDiaryEntries(), isEmpty);
     });
 
-    test('Saving and loading user preferences & notes', () async {
+    test('Saving and loading diary entries persist in SharedPreferences', () async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final storage = StorageService(prefs);
 
-      await storage.setDarkMode(true);
-      await storage.setUsername('John Doe');
-
-      final notes = [
-        NoteItem(
-          id: '1',
-          title: 'First Note',
-          dateText: '2026-11-20 10:00',
-          isCompleted: false,
+      final entries = [
+        DiaryEntry(
+          id: '101',
+          imagePath: '/test/image.jpg',
+          caption: 'Library Hall',
+          latitude: 43.2380,
+          longitude: 76.8890,
+          accuracy: 8.5,
+          timestamp: '2026-11-24 12:00:00',
         ),
       ];
-      await storage.saveNotes(notes);
 
-      expect(storage.getIsDarkMode(), true);
-      expect(storage.getUsername(), 'John Doe');
+      await storage.saveDiaryEntries(entries);
 
-      final loadedNotes = storage.getNotes();
-      expect(loadedNotes.length, 1);
-      expect(loadedNotes.first.title, 'First Note');
+      final loaded = storage.getDiaryEntries();
+      expect(loaded.length, 1);
+      expect(loaded.first.caption, 'Library Hall');
+      expect(loaded.first.latitude, 43.2380);
+      expect(loaded.first.longitude, 76.8890);
     });
   });
 
-  group('Widget & Integration Tests', () {
-    testWidgets('App renders with Guest User fallback by default', (tester) async {
+  group('PhotoDiaryScreen Widget & Integration Tests', () {
+    testWidgets('Renders all required UI sections correctly', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final storage = StorageService(prefs);
 
-      await tester.pumpWidget(NotesVaultApp(
+      await tester.pumpWidget(NarxozPhotoDiaryApp(
         storageService: storage,
-        initialIsDarkMode: storage.getIsDarkMode(),
-        initialUsername: storage.getUsername(),
-        initialNotes: storage.getNotes(),
+        initialEntries: const [],
       ));
       await tester.pumpAndSettle();
 
-      expect(find.text('Offline-First Vault'), findsOneWidget);
-      expect(find.text('Guest User'), findsOneWidget);
-      expect(find.text('No Notes Found'), findsOneWidget);
+      expect(find.text('Narxoz Photo Journal'), findsOneWidget);
+      expect(find.text('[ Captured Photo / Preview Box ]'), findsOneWidget);
+      expect(find.byKey(const Key('take_photo_button')), findsOneWidget);
+      expect(find.byKey(const Key('pick_gallery_button')), findsOneWidget);
+      expect(find.byKey(const Key('fetch_gps_button')), findsOneWidget);
+      expect(find.byKey(const Key('caption_text_field')), findsOneWidget);
+      expect(find.byKey(const Key('save_entry_button')), findsOneWidget);
+      expect(find.text('No Diary Entries Yet'), findsOneWidget);
     });
 
-    testWidgets('User Profile Persistence updates SharedPreferences', (tester) async {
+    testWidgets('Tapping Defense Info button shows defense Q&A dialog', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final storage = StorageService(prefs);
 
-      await tester.pumpWidget(NotesVaultApp(
+      await tester.pumpWidget(NarxozPhotoDiaryApp(
         storageService: storage,
-        initialIsDarkMode: false,
-        initialUsername: 'Guest User',
-        initialNotes: const [],
+        initialEntries: const [],
       ));
       await tester.pumpAndSettle();
 
-      final usernameField = find.byKey(const Key('username_text_field'));
-      await tester.enterText(usernameField, 'Alice');
-      await tester.tap(find.byKey(const Key('save_username_button')));
+      final defenseBtn = find.byKey(const Key('defense_info_button'));
+      expect(defenseBtn, findsOneWidget);
+      await tester.tap(defenseBtn);
       await tester.pumpAndSettle();
 
-      final headerUsernameText = find.byKey(const Key('header_username_text'));
-      expect(headerUsernameText, findsOneWidget);
-      expect((tester.widget(headerUsernameText) as Text).data, 'Alice');
-      expect(prefs.getString('user_display_name'), 'Alice');
+      expect(find.text('In-Class Defense Notes'), findsOneWidget);
+      expect(find.textContaining('NSCameraUsageDescription'), findsWidgets);
+      expect(find.textContaining('Don\'t ask again'), findsWidgets);
     });
 
-    testWidgets('Theme Toggle updates dark mode state and SharedPreferences', (tester) async {
+    testWidgets('Renders initial diary entries and allows deletion', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final storage = StorageService(prefs);
 
-      await tester.pumpWidget(NotesVaultApp(
+      final initialEntries = [
+        DiaryEntry(
+          id: 'test_id_1',
+          imagePath: '/fake/path.png',
+          caption: 'Campus Quad at Narxoz',
+          latitude: 43.2389,
+          longitude: 76.8897,
+          accuracy: 10.0,
+          timestamp: '2026-11-24 14:30:00',
+        ),
+      ];
+
+      await tester.pumpWidget(NarxozPhotoDiaryApp(
         storageService: storage,
-        initialIsDarkMode: false,
-        initialUsername: 'Guest User',
-        initialNotes: const [],
+        initialEntries: initialEntries,
       ));
       await tester.pumpAndSettle();
 
-      final switchFinder = find.byKey(const Key('dark_mode_switch'));
-      expect(switchFinder, findsOneWidget);
+      expect(find.text('Campus Quad at Narxoz'), findsOneWidget);
+      expect(find.text('43.2389° N, 76.8897° E'), findsOneWidget);
 
-      await tester.tap(switchFinder);
+      final deleteBtn = find.byKey(const Key('delete_entry_button_test_id_1'));
+      expect(deleteBtn, findsOneWidget);
+
+      await tester.ensureVisible(deleteBtn);
       await tester.pumpAndSettle();
 
-      expect(prefs.getBool('app_theme_dark_mode'), true);
-    });
-
-    testWidgets('Notes CRUD operations (Add, Toggle, Delete)', (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final storage = StorageService(prefs);
-
-      await tester.pumpWidget(NotesVaultApp(
-        storageService: storage,
-        initialIsDarkMode: false,
-        initialUsername: 'Guest User',
-        initialNotes: const [],
-      ));
-      await tester.pumpAndSettle();
-
-      // Add note
-      final noteField = find.byKey(const Key('note_title_text_field'));
-      await tester.enterText(noteField, 'Test Note 1');
-      await tester.tap(find.byKey(const Key('add_note_button')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Test Note 1'), findsOneWidget);
-      expect(prefs.getString('notes_list'), contains('Test Note 1'));
-
-      // Dismiss snackbars so tap hits the checkbox directly
-      ScaffoldMessenger.of(tester.element(find.byType(NotesVaultScreen))).clearSnackBars();
-      await tester.pumpAndSettle();
-
-      // Toggle note completion
-      final checkbox = find.byType(Checkbox).first;
-      await tester.tap(checkbox, warnIfMissed: false);
-      await tester.pumpAndSettle();
-
-      expect(prefs.getString('notes_list'), contains('"isCompleted":true'));
-
-      // Delete note
-      final deleteBtn = find.byIcon(Icons.delete_outline).first;
       await tester.tap(deleteBtn, warnIfMissed: false);
       await tester.pumpAndSettle();
 
-      expect(find.text('Test Note 1'), findsNothing);
-      expect(prefs.getString('notes_list'), '[]');
+      expect(find.text('Campus Quad at Narxoz'), findsNothing);
+      expect(find.text('No Diary Entries Yet'), findsOneWidget);
     });
   });
 }
