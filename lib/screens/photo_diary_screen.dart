@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
@@ -49,15 +50,22 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
   // Task 1 & 2: Pick image from Camera or Gallery with compression settings
   Future<void> _pickImage(ImageSource source) async {
     try {
-      if (source == ImageSource.camera) {
-        final cameraStatus = await Permission.camera.request();
-        if (cameraStatus.isPermanentlyDenied) {
-          _showSettingsDialog('Camera Permission Required',
-              'Camera permission is permanently denied. Please open app settings to enable it.');
-          return;
-        } else if (cameraStatus.isDenied) {
-          _showSnackBar('Camera permission denied.');
-          return;
+      // Guard runtime permission requests so it never crashes on Web / unsupported platforms
+      if (!kIsWeb && source == ImageSource.camera) {
+        try {
+          final cameraStatus = await Permission.camera.request();
+          if (cameraStatus.isPermanentlyDenied) {
+            _showSettingsDialog(
+              'Camera Permission Required',
+              'Camera permission is permanently denied. Please open app settings to enable it.',
+            );
+            return;
+          } else if (cameraStatus.isDenied) {
+            _showSnackBar('Camera permission denied.');
+            return;
+          }
+        } catch (_) {
+          // If permission_handler channel is unsupported on current device, image_picker will handle permissions natively
         }
       }
 
@@ -229,13 +237,41 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
           ElevatedButton(
             onPressed: () {
               Navigator.of(ctx).pop();
-              openAppSettings();
+              if (!kIsWeb) {
+                openAppSettings();
+              }
             },
             child: const Text('Open Settings'),
           ),
         ],
       ),
     );
+  }
+
+  // Cross-platform Image widget renderer (handles both Web Blob URLs and Native File paths safely)
+  Widget _buildImageWidget(String path, {double? width, double? height, BoxFit fit = BoxFit.cover}) {
+    if (kIsWeb) {
+      return Image.network(
+        path,
+        width: width,
+        height: height,
+        fit: fit,
+        errorBuilder: (ctx, err, stack) => const Icon(Icons.broken_image, color: Colors.grey),
+      );
+    }
+    try {
+      final file = File(path);
+      if (file.existsSync()) {
+        return Image.file(
+          file,
+          width: width,
+          height: height,
+          fit: fit,
+          errorBuilder: (ctx, err, stack) => const Icon(Icons.broken_image, color: Colors.grey),
+        );
+      }
+    } catch (_) {}
+    return const Icon(Icons.broken_image, color: Colors.grey);
   }
 
   // Task 4: Save entry to local storage and update list
@@ -386,12 +422,8 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
                             border: Border.all(color: Colors.deepPurple.shade100, width: 2),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: _selectedImagePath != null &&
-                                  File(_selectedImagePath!).existsSync()
-                              ? Image.file(
-                                  File(_selectedImagePath!),
-                                  fit: BoxFit.cover,
-                                )
+                          child: _selectedImagePath != null
+                              ? _buildImageWidget(_selectedImagePath!, fit: BoxFit.cover)
                               : Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
@@ -637,8 +669,6 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
                 itemCount: _entries.length,
                 itemBuilder: (ctx, index) {
                   final entry = _entries[index];
-                  final file = File(entry.imagePath);
-                  final bool hasFile = file.existsSync();
 
                   return Card(
                     key: Key('diary_entry_card_${entry.id}'),
@@ -658,16 +688,12 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
                               width: 70,
                               height: 70,
                               color: Colors.grey.shade300,
-                              child: hasFile
-                                  ? Image.file(
-                                      file,
-                                      fit: BoxFit.cover,
-                                    )
-                                  : const Icon(
-                                      Icons.image,
-                                      size: 36,
-                                      color: Colors.grey,
-                                    ),
+                              child: _buildImageWidget(
+                                entry.imagePath,
+                                width: 70,
+                                height: 70,
+                                fit: BoxFit.cover,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 12),
