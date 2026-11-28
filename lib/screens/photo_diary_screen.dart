@@ -50,8 +50,26 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
   // Task 1 & 2: Pick image from Camera or Gallery with compression settings
   Future<void> _pickImage(ImageSource source) async {
     try {
+      if (!kIsWeb && source == ImageSource.camera) {
+        var cameraStatus = await Permission.camera.status;
+        if (!cameraStatus.isGranted) {
+          cameraStatus = await Permission.camera.request();
+        }
+        if (cameraStatus.isPermanentlyDenied) {
+          _showSettingsDialog(
+            'Camera Permission Required',
+            'Camera permission is permanently denied. Please enable camera access in App Settings.',
+          );
+          return;
+        } else if (cameraStatus.isDenied) {
+          _showSnackBar('Camera permission denied. Grant camera permission to take photos.');
+          return;
+        }
+      }
+
       final XFile? photo = await _picker.pickImage(
         source: source,
+        preferredCameraDevice: CameraDevice.rear,
         imageQuality: 80,
         maxWidth: 1080,
       );
@@ -71,7 +89,7 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
           'Camera permission is required to take photos. Please grant permission in App Settings.',
         );
       } else {
-        _showSnackBar('Could not open camera/gallery: $e');
+        _showSnackBar('Could not launch camera: $e');
       }
     }
   }
