@@ -50,25 +50,6 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
   // Task 1 & 2: Pick image from Camera or Gallery with compression settings
   Future<void> _pickImage(ImageSource source) async {
     try {
-      // Guard runtime permission requests so it never crashes on Web / unsupported platforms
-      if (!kIsWeb && source == ImageSource.camera) {
-        try {
-          final cameraStatus = await Permission.camera.request();
-          if (cameraStatus.isPermanentlyDenied) {
-            _showSettingsDialog(
-              'Camera Permission Required',
-              'Camera permission is permanently denied. Please open app settings to enable it.',
-            );
-            return;
-          } else if (cameraStatus.isDenied) {
-            _showSnackBar('Camera permission denied.');
-            return;
-          }
-        } catch (_) {
-          // If permission_handler channel is unsupported on current device, image_picker will handle permissions natively
-        }
-      }
-
       final XFile? photo = await _picker.pickImage(
         source: source,
         imageQuality: 80,
@@ -83,7 +64,15 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
         _fetchLocation();
       }
     } catch (e) {
-      _showSnackBar('Error selecting image: $e');
+      if (e.toString().contains('camera_access_denied') ||
+          e.toString().contains('permission')) {
+        _showSettingsDialog(
+          'Camera Permission Required',
+          'Camera permission is required to take photos. Please grant permission in App Settings.',
+        );
+      } else {
+        _showSnackBar('Could not open camera/gallery: $e');
+      }
     }
   }
 
