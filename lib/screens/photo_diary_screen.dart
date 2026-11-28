@@ -50,6 +50,12 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
   // Task 1 & 2: Pick image from Camera or Gallery with compression settings
   Future<void> _pickImage(ImageSource source) async {
     try {
+      if (kIsWeb && source == ImageSource.camera) {
+        _showSnackBar(
+          'Notice: Web browsers use HTML file inputs (flt-image-picker-inputs). To use the native Android camera app, run on your Android Emulator (emulator-5554)!',
+        );
+      }
+
       if (!kIsWeb && source == ImageSource.camera) {
         var cameraStatus = await Permission.camera.status;
         if (!cameraStatus.isGranted) {
