@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -7,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../models/diary_entry.dart';
 import '../services/storage_service.dart';
+import 'camera_capture_screen.dart';
 
 class PhotoDiaryScreen extends StatefulWidget {
   final StorageService storageService;
@@ -50,25 +52,30 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
   // Task 1 & 2: Pick image from Camera or Gallery with compression settings
   Future<void> _pickImage(ImageSource source) async {
     try {
+      // On the web, image_picker cannot open a webcam on desktop browsers
+      // (the HTML "capture" attribute is ignored), so use an in-app camera
+      // preview backed by getUserMedia instead.
       if (kIsWeb && source == ImageSource.camera) {
-        _showSnackBar(
-          'Notice: Web browsers use HTML file inputs (flt-image-picker-inputs). To use the native Android camera app, run on your Android Emulator (emulator-5554)!',
-        );
+        await _capturePhotoFromWebcam();
+        return;
       }
 
       if (!kIsWeb && source == ImageSource.camera) {
-        var cameraStatus = await Permission.camera.status;
+        PermissionStatus cameraStatus = await Permission.camera.status;
         if (!cameraStatus.isGranted) {
           cameraStatus = await Permission.camera.request();
         }
+
         if (cameraStatus.isPermanentlyDenied) {
           _showSettingsDialog(
             'Camera Permission Required',
-            'Camera permission is permanently denied. Please enable camera access in App Settings.',
+            'Camera permission is permanently denied. Please tap "Open Settings" to enable Camera permission.',
           );
           return;
-        } else if (cameraStatus.isDenied) {
-          _showSnackBar('Camera permission denied. Grant camera permission to take photos.');
+        }
+
+        if (cameraStatus.isDenied) {
+          _showPermissionRequestDialog();
           return;
         }
       }
@@ -81,11 +88,7 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
       );
 
       if (photo != null) {
-        setState(() {
-          _selectedImagePath = photo.path;
-        });
-        // Automatically fetch GPS location after capturing/picking photo as allowed by Task 3
-        _fetchLocation();
+        await _applySelectedPhoto(photo);
       }
     } catch (e) {
       if (e.toString().contains('camera_access_denied') ||
@@ -98,6 +101,83 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
         _showSnackBar('Could not launch camera: $e');
       }
     }
+  }
+
+  // Web-only: capture a photo with the device webcam (laptop/USB camera).
+  Future<void> _capturePhotoFromWebcam() async {
+    final result = await Navigator.of(context).push<CameraCaptureResult>(
+      MaterialPageRoute(builder: (_) => const CameraCaptureScreen()),
+    );
+    if (!mounted || result == null) return;
+
+    if (result.useGallery) {
+      await _pickImage(ImageSource.gallery);
+      return;
+    }
+
+    final photo = result.file;
+    if (photo != null) {
+      // A webcam capture is a blob URL; convert it to a data URL so the
+      // preview keeps working and the entry survives a page reload.
+      await _applySelectedPhoto(photo, asDataUrl: true);
+    }
+  }
+
+  Future<void> _applySelectedPhoto(
+    XFile photo, {
+    bool asDataUrl = false,
+  }) async {
+    final String path;
+    if (kIsWeb && asDataUrl) {
+      final bytes = await photo.readAsBytes();
+      final mimeType = photo.mimeType ?? 'image/jpeg';
+      path = 'data:$mimeType;base64,${base64Encode(bytes)}';
+    } else {
+      path = photo.path;
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _selectedImagePath = path;
+    });
+    // Automatically fetch GPS location after capturing/picking photo as allowed by Task 3
+    _fetchLocation();
+  }
+
+  void _showPermissionRequestDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.camera_alt, color: Colors.deepPurple),
+            SizedBox(width: 8),
+            Text('Camera Access Required'),
+          ],
+        ),
+        content: const Text(
+          'Narxoz Photo Journal requires camera permission to capture photo diary entries. Tap "Grant Permission" to allow camera access.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              final status = await Permission.camera.request();
+              if (status.isGranted) {
+                _pickImage(ImageSource.camera);
+              } else if (status.isPermanentlyDenied) {
+                openAppSettings();
+              }
+            },
+            child: const Text('Grant Permission'),
+          ),
+        ],
+      ),
+    );
   }
 
   // Show Bottom Sheet to choose source (Camera vs Gallery)
@@ -261,8 +341,23 @@ class _PhotoDiaryScreenState extends State<PhotoDiaryScreen> {
     );
   }
 
-  // Cross-platform Image widget renderer (handles both Web Blob URLs and Native File paths safely)
+  // Cross-platform Image widget renderer (handles Web Blob/Data URLs and Native File paths safely)
   Widget _buildImageWidget(String path, {double? width, double? height, BoxFit fit = BoxFit.cover}) {
+    // Webcam captures on web are stored as data URLs so they survive reloads.
+    if (path.startsWith('data:')) {
+      try {
+        final bytes = base64Decode(path.substring(path.indexOf(',') + 1));
+        return Image.memory(
+          bytes,
+          width: width,
+          height: height,
+          fit: fit,
+          errorBuilder: (ctx, err, stack) => const Icon(Icons.broken_image, color: Colors.grey),
+        );
+      } catch (_) {
+        return const Icon(Icons.broken_image, color: Colors.grey);
+      }
+    }
     if (kIsWeb) {
       return Image.network(
         path,
