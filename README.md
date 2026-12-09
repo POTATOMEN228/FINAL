@@ -7,8 +7,10 @@ profile → reviews.
 
 <p align="center">
   <img src="docs/screens/home.png" width="220" alt="Home" />
+  <img src="docs/screens/catalog.png" width="220" alt="Catalog" />
   <img src="docs/screens/product.png" width="220" alt="Product" />
   <img src="docs/screens/cart.png" width="220" alt="Cart" />
+  <img src="docs/screens/checkout.png" width="220" alt="Checkout" />
   <img src="docs/screens/profile.png" width="220" alt="Profile" />
 </p>
 
@@ -16,8 +18,8 @@ profile → reviews.
 
 | Area | Implementation |
 | --- | --- |
-| 3+ connected screens | `go_router` with 10 routes: home, catalog, search, product, gallery, cart, checkout, profile, favorites, orders, settings, reviews |
-| Responsive layout | Everything is built with `ListView`/`Expanded`/`Flexible`; verified at 320 dp and 430 dp — no `RenderFlex` overflow |
+| 3+ connected screens | `go_router` with 12 routes: home, catalog, search, product, gallery, cart, checkout, profile, favorites, orders, settings, reviews |
+| Responsive layout | `ListView`/`Expanded`/`Flexible` throughout; content reflows on narrow phones instead of overflowing |
 | Motion | `PageView` hero carousel, `Hero` transition product card → product page, pull-to-refresh on home and catalog |
 | Global state | `provider` + `ChangeNotifier`: `ProductsProvider`, `CartProvider`, `FavoritesProvider`, `OrdersProvider`, `ProfileProvider`, `ThemeProvider` |
 | Multi-screen sync | Adding to the cart on the product page updates the cart badge in the app bar, the drawer counter and the checkout total instantly |
