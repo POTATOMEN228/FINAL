@@ -1,53 +1,20 @@
 import 'package:flutter/material.dart';
-import 'models/diary_entry.dart';
-import 'screens/photo_diary_screen.dart';
-import 'services/storage_service.dart';
+import 'package:provider/provider.dart';
 
-void main() async {
+import 'app.dart';
+import 'services/local_storage.dart';
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final storageService = await StorageService.getInstance();
-  final List<DiaryEntry> initialEntries = storageService.getDiaryEntries();
+  // Disk is ready before the first frame: theme, cart, wishlist and the
+  // cached catalog are all restored here, not after `runApp()`.
+  await LocalStorage.init();
 
   runApp(
-    NarxozPhotoDiaryApp(
-      storageService: storageService,
-      initialEntries: initialEntries,
+    MultiProvider(
+      providers: buildProviders(isDark: LocalStorage.isDarkMode),
+      child: const GzApp(),
     ),
   );
-}
-
-class NarxozPhotoDiaryApp extends StatelessWidget {
-  final StorageService? storageService;
-  final List<DiaryEntry>? initialEntries;
-
-  const NarxozPhotoDiaryApp({
-    super.key,
-    this.storageService,
-    this.initialEntries,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Narxoz Geotagged Photo Diary',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.deepPurple,
-          primary: Colors.deepPurple,
-          secondary: Colors.deepOrange,
-        ),
-      ),
-      home: storageService != null
-          ? PhotoDiaryScreen(
-              storageService: storageService!,
-              initialEntries: initialEntries ?? [],
-            )
-          : const Scaffold(
-              body: Center(child: CircularProgressIndicator()),
-            ),
-    );
-  }
 }
