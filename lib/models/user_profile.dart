@@ -2,9 +2,9 @@
 /// the profile is edited offline and mirrored to secure storage.
 class UserProfile {
   const UserProfile({
-    this.name = 'Яна Павла',
-    this.email = 'kaptop*************.gmail.com',
-    this.phone = '+7 707 ••• •• ••',
+    this.name = '',
+    this.email = '',
+    this.phone = '',
     this.address = 'Almaty, Chekhov koshesi 20A',
     this.avatar = 'avatar_maria',
     this.ordersCount = 0,
@@ -50,7 +50,7 @@ class UserProfile {
   };
 
   factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
-    name: (json['name'] ?? 'Яна Павла') as String,
+    name: (json['name'] ?? '') as String,
     email: (json['email'] ?? '') as String,
     phone: (json['phone'] ?? '') as String,
     address: (json['address'] ?? '') as String,

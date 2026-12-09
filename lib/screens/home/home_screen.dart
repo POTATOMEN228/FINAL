@@ -64,20 +64,20 @@ class _HomeScreenState extends State<HomeScreen> {
             if (catalog.status == CatalogStatus.loading)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 40),
-                child: LoadingView(message: 'Загружаем товары…'),
+                child: LoadingView(message: 'Loading products…'),
               )
             else if (catalog.status == CatalogStatus.error)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: ErrorView(
-                  message: catalog.errorMessage ?? 'Проверьте соединение.',
+                  message: catalog.errorMessage ?? 'Check your connection.',
                   onRetry: catalog.retry,
                 ),
               )
             else ...<Widget>[
               SectionTitle(
-                title: 'Популярные товары',
-                actionLabel: 'Все',
+                title: 'Popular products',
+                actionLabel: 'All',
                 onAction: () => context.push(Routes.catalog),
               ),
               SizedBox(
@@ -106,7 +106,7 @@ class _HomeScreenState extends State<HomeScreen> {
 class _SearchHero extends StatelessWidget {
   const _SearchHero();
 
-  static const String _searchPlaceholder = 'Поиск...';
+  static const String _searchPlaceholder = 'Search...';
 
   @override
   Widget build(BuildContext context) {
@@ -116,7 +116,7 @@ class _SearchHero extends StatelessWidget {
       child: Column(
         children: <Widget>[
           Text(
-            'Найди свой инструмент творчества',
+            'Find your creative tool',
             textAlign: TextAlign.center,
             style: AppTextStyles.body.copyWith(
               fontSize: 17,
@@ -191,7 +191,7 @@ class _SearchField extends StatelessWidget {
               ),
               alignment: Alignment.center,
               child: Text(
-                'Найти',
+                'Search',
                 style: AppTextStyles.button.copyWith(
                   fontSize: 14,
                   color: theme.colorScheme.onSurface,
@@ -451,7 +451,7 @@ class _Categories extends StatelessWidget {
           const SizedBox(height: 14),
           TextButton(
             onPressed: () => context.push(Routes.catalog),
-            child: const Text('Смотреть весь каталог'),
+            child: const Text('View full catalog'),
           ),
         ],
       ),

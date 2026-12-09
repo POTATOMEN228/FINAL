@@ -9,7 +9,7 @@ import '../../widgets/gz_app_bar.dart';
 import '../../widgets/rating_stars.dart';
 import '../../widgets/state_views.dart';
 
-/// "Отзывы" — the customer review feed.
+/// "Reviews" — the customer review feed.
 class ReviewsScreen extends StatelessWidget {
   const ReviewsScreen({super.key, this.productId});
 
@@ -25,8 +25,8 @@ class ReviewsScreen extends StatelessWidget {
       body: reviews.isEmpty
           ? const EmptyView(
               icon: Icons.rate_review_outlined,
-              title: 'Отзывов пока нет',
-              message: 'Станьте первым, кто оценит этот товар.',
+              title: 'No reviews yet',
+              message: 'Be the first to review this product.',
             )
           : ListView.separated(
               padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
@@ -53,7 +53,7 @@ class _ReviewsHeader extends StatelessWidget {
       child: Column(
         children: <Widget>[
           Text(
-            'Отзывы',
+            'Reviews',
             style: AppTextStyles.display.copyWith(
               fontSize: 26,
               fontWeight: FontWeight.w500,
@@ -61,7 +61,7 @@ class _ReviewsHeader extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Реальные покупки, проверенные магазином',
+            'Verified purchases from our store',
             style: AppTextStyles.caption,
           ),
         ],
@@ -161,7 +161,7 @@ class _ReviewCardState extends State<_ReviewCard> {
                 minimumSize: const Size(0, 28),
               ),
               child: Text(
-                _expanded ? 'Свернуть' : 'Читать дальше',
+                _expanded ? 'Show less' : 'Read more',
                 style: AppTextStyles.body.copyWith(
                   color: AppColors.primary,
                   fontSize: 13,

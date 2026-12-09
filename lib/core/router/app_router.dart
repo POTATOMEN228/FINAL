@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../providers/profile_provider.dart';
+import '../../screens/auth/auth_screen.dart';
 import '../../screens/cart/cart_screen.dart';
 import '../../screens/catalog/catalog_screen.dart';
 import '../../screens/checkout/checkout_screen.dart';
@@ -17,10 +19,72 @@ import 'routes.dart';
 
 /// App navigation. Uses `GoRouter` so every screen is addressable by URL —
 /// which is also what makes the `gz://product/:id` deep link work.
-GoRouter buildRouter() {
+///
+/// [auth] is both the redirect source and the router's `refreshListenable`,
+/// so signing in, continuing as a guest or signing out re-runs the guard
+/// without any manual navigation.
+GoRouter buildRouter({required ProfileProvider auth}) {
   return GoRouter(
     initialLocation: Routes.home,
+    refreshListenable: auth,
+    redirect: (BuildContext context, GoRouterState state) {
+      final bool atWelcome = state.matchedLocation == Routes.welcome;
+      final bool atSignIn = state.matchedLocation == Routes.signIn;
+      final String? next = _safeNext(state.uri.queryParameters['next']);
+
+      if (!auth.hasSession) {
+        if (atWelcome || atSignIn) {
+          return null;
+        }
+        final String target = state.uri.toString();
+        if (target == Routes.home) {
+          return Routes.welcome;
+        }
+        return '${Routes.welcome}?next=${Uri.encodeComponent(target)}';
+      }
+
+      // A guest can reach checkout from a deep link or an old navigation
+      // stack; send them to the sign-in form, then straight back here.
+      if (auth.isGuest && state.matchedLocation == Routes.checkout) {
+        return Routes.signInWith(next: Routes.checkout);
+      }
+
+      // Signed in: the welcome gate hands over to the page the shopper
+      // originally wanted (or the home screen). The voluntary `/sign-in`
+      // form is closed by the screen itself, so it can return to the page
+      // that opened it (cart, product, settings...).
+      if (atWelcome) {
+        return next ?? Routes.home;
+      }
+      return null;
+    },
     routes: <RouteBase>[
+      GoRoute(
+        path: Routes.welcome,
+        name: 'welcome',
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            NoTransitionPage<void>(
+              key: state.pageKey,
+              child: AuthScreen(
+                nextLocation: _safeNext(state.uri.queryParameters['next']),
+              ),
+            ),
+      ),
+      GoRoute(
+        path: Routes.signIn,
+        name: 'signIn',
+        pageBuilder: (BuildContext context, GoRouterState state) =>
+            CustomTransitionPage<void>(
+              key: state.pageKey,
+              child: AuthScreen(
+                initialMode: state.uri.queryParameters['mode'] == 'signUp'
+                    ? AuthMode.signUp
+                    : AuthMode.signIn,
+                nextLocation: _safeNext(state.uri.queryParameters['next']),
+              ),
+              transitionsBuilder: _fade,
+            ),
+      ),
       GoRoute(
         path: Routes.home,
         name: 'home',
@@ -183,6 +247,18 @@ String? resolveDeepLink(Uri uri) {
   return null;
 }
 
+/// Accepts only in-app locations, so a `?next=` query can never send the
+/// router to an external URL.
+String? _safeNext(String? value) {
+  if (value == null || value.isEmpty) {
+    return null;
+  }
+  if (!value.startsWith('/') || value.startsWith('//')) {
+    return null;
+  }
+  return value;
+}
+
 class _NotFoundScreen extends StatelessWidget {
   const _NotFoundScreen();
 
@@ -196,11 +272,11 @@ class _NotFoundScreen extends StatelessWidget {
           children: <Widget>[
             const Icon(Icons.explore_off_rounded, size: 56),
             const SizedBox(height: 12),
-            const Text('Страница не найдена'),
+            const Text('Page not found'),
             const SizedBox(height: 12),
             FilledButton(
               onPressed: () => context.go(Routes.home),
-              child: const Text('На главную'),
+              child: const Text('Go home'),
             ),
           ],
         ),

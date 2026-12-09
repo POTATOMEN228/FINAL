@@ -10,10 +10,10 @@ import '../services/local_storage.dart';
 enum CatalogStatus { idle, loading, success, error }
 
 enum CatalogSort {
-  popular('Популярные'),
-  priceAsc('Сначала дешевле'),
-  priceDesc('Сначала дороже'),
-  rating('По рейтингу');
+  popular('Popular'),
+  priceAsc('Price: low to high'),
+  priceDesc('Price: high to low'),
+  rating('Top rated');
 
   const CatalogSort(this.label);
 

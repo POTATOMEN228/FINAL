@@ -60,7 +60,7 @@ class _SearchScreenState extends State<SearchScreen> {
           },
           style: AppTextStyles.body,
           decoration: InputDecoration(
-            hintText: 'Поиск по каталогу',
+            hintText: 'Search the catalog',
             filled: false,
             border: InputBorder.none,
             enabledBorder: InputBorder.none,
@@ -80,7 +80,7 @@ class _SearchScreenState extends State<SearchScreen> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).maybePop(),
-            child: const Text('Отмена'),
+            child: const Text('Cancel'),
           ),
         ],
       ),
@@ -96,8 +96,8 @@ class _SearchScreenState extends State<SearchScreen> {
           : results.isEmpty
           ? const EmptyView(
               icon: Icons.search_off_rounded,
-              title: 'Ничего не найдено',
-              message: 'Попробуйте другое слово — например «Deco» или «стилус».',
+              title: 'Nothing found',
+              message: 'Try another term — for example “Deco” or “stylus”.',
             )
           : ListView.separated(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -121,14 +121,14 @@ class _RecentSearches extends StatelessWidget {
     if (values.isEmpty) {
       return const EmptyView(
         icon: Icons.search_rounded,
-        title: 'Начните вводить название',
-        message: 'Например: Deco, планшет, стилус, нибсы.',
+        title: 'Start typing a product name',
+        message: 'For example: Deco, tablet, stylus, nibs.',
       );
     }
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
       children: <Widget>[
-        Text('Недавние запросы', style: AppTextStyles.h2(context)),
+        Text('Recent searches', style: AppTextStyles.h2(context)),
         const SizedBox(height: 12),
         ...values.map(
           (String value) => ListTile(

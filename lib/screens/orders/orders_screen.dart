@@ -20,14 +20,14 @@ class OrdersScreen extends StatelessWidget {
     final OrdersProvider orders = context.watch<OrdersProvider>();
 
     return Scaffold(
-      appBar: const GzAppBar(showCart: false, title: 'Заказы'),
+      appBar: const GzAppBar(showCart: false, title: 'Orders'),
       body: orders.orders.isEmpty
           ? EmptyView(
               icon: Icons.receipt_long_outlined,
-              title: 'Заказов пока нет',
-              message: 'Оформите первый заказ — он появится здесь и сохранится '
-                  'даже после перезапуска приложения.',
-              actionLabel: 'В каталог',
+              title: 'No orders yet',
+              message: 'Place your first order — it will appear here and stay '
+                  'even after the app restarts.',
+              actionLabel: 'Browse catalog',
               onAction: () => context.go(Routes.catalog),
             )
           : ListView.separated(
@@ -62,7 +62,7 @@ class _OrderCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Text(
-                'Заказ № ${order.id}',
+                'Order #${order.id}',
                 style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700),
               ),
               const Spacer(),
@@ -124,7 +124,7 @@ class _OrderCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Text(
-                'Итого',
+                'Total',
                 style: AppTextStyles.caption.copyWith(fontSize: 12),
               ),
               const Spacer(),

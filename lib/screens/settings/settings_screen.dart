@@ -22,24 +22,24 @@ class SettingsScreen extends StatelessWidget {
     final ProfileProvider profile = context.watch<ProfileProvider>();
 
     return Scaffold(
-      appBar: const GzAppBar(showCart: false, title: 'Настройки'),
+      appBar: const GzAppBar(showCart: false, title: 'Settings'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: <Widget>[
-          const _SectionLabel('Внешний вид'),
+          const _SectionLabel('Appearance'),
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             value: theme.isDark,
             activeTrackColor: AppColors.primary,
-            title: Text('Тёмная тема', style: AppTextStyles.body),
+            title: Text('Dark theme', style: AppTextStyles.body),
             subtitle: Text(
-              'Выбор сохраняется и восстанавливается до запуска приложения',
+              'Your choice is saved and restored before the app starts',
               style: AppTextStyles.caption,
             ),
             onChanged: theme.setDark,
           ),
           const Divider(height: 28),
-          const _SectionLabel('Аккаунт'),
+          const _SectionLabel('Account'),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(
@@ -49,24 +49,30 @@ class SettingsScreen extends StatelessWidget {
               color: AppColors.primary,
             ),
             title: Text(
-              profile.isSignedIn ? 'Вы вошли' : 'Войти в аккаунт',
+              profile.isSignedIn
+                  ? 'Signed in'
+                  : 'Sign in to your account',
               style: AppTextStyles.body,
             ),
             subtitle: Text(
               profile.isSignedIn
-                  ? 'Токен сессии хранится в зашифрованном Keychain/KeyStore'
-                  : 'Email и пароль хранятся только на устройстве',
+                  ? 'Your session token is stored in encrypted Keychain/KeyStore'
+                  : 'Browsing as a guest — sign in to check out',
               style: AppTextStyles.caption,
             ),
             trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => _signIn(context, profile),
+            onTap: profile.isSignedIn
+                ? null
+                : () => context.push(
+                    Routes.signInWith(next: Routes.settings),
+                  ),
           ),
           if (profile.isSignedIn)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: TextButton(
                 onPressed: profile.signOut,
-                child: const Text('Выйти'),
+                child: const Text('Sign out'),
               ),
             ),
           const Divider(height: 28),
@@ -74,22 +80,22 @@ class SettingsScreen extends StatelessWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.link_rounded, color: AppColors.primary),
-            title: Text('Открыть gz://product/1', style: AppTextStyles.body),
+            title: Text('Open gz://product/1', style: AppTextStyles.body),
             subtitle: Text(
-              'Проверка перехода по ссылке из браузера или терминала',
+              'Test a link from a browser or terminal',
               style: AppTextStyles.caption,
             ),
             onTap: () => context.push(Routes.product('1')),
           ),
           const Divider(height: 28),
-          const _SectionLabel('Данные'),
+          const _SectionLabel('Data'),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(
               Icons.refresh_rounded,
               color: AppColors.primary,
             ),
-            title: Text('Обновить каталог', style: AppTextStyles.body),
+            title: Text('Refresh catalog', style: AppTextStyles.body),
             subtitle: Text(ApiConfig.baseUrl, style: AppTextStyles.caption),
             onTap: () => context.read<ProductsProvider>().retry(),
           ),
@@ -99,12 +105,12 @@ class SettingsScreen extends StatelessWidget {
               Icons.delete_outline_rounded,
               color: AppColors.primary,
             ),
-            title: Text('Очистить корзину', style: AppTextStyles.body),
+            title: Text('Clear cart', style: AppTextStyles.body),
             onTap: () {
               context.read<CartProvider>().clear();
               ScaffoldMessenger.of(context)
                 ..hideCurrentSnackBar()
-                ..showSnackBar(const SnackBar(content: Text('Корзина очищена')));
+                ..showSnackBar(const SnackBar(content: Text('Cart cleared')));
             },
           ),
           ListTile(
@@ -113,13 +119,13 @@ class SettingsScreen extends StatelessWidget {
               Icons.cleaning_services_outlined,
               color: AppColors.primary,
             ),
-            title: Text('Сбросить кэш каталога', style: AppTextStyles.body),
+            title: Text('Reset catalog cache', style: AppTextStyles.body),
             onTap: () {
               LocalStorage.remove(LocalStorage.catalogCacheKey);
               ScaffoldMessenger.of(context)
                 ..hideCurrentSnackBar()
                 ..showSnackBar(
-                  const SnackBar(content: Text('Кэш каталога сброшен')),
+                  const SnackBar(content: Text('Catalog cache cleared')),
                 );
             },
           ),
@@ -129,7 +135,7 @@ class SettingsScreen extends StatelessWidget {
               children: <Widget>[
                 Text('GZ Store', style: AppTextStyles.h2(context)),
                 Text(
-                  'Версия 1.0.0 • Flutter',
+                  'Version 1.0.0 • Flutter',
                   style: AppTextStyles.caption.copyWith(fontSize: 11),
                 ),
               ],
@@ -140,53 +146,6 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _signIn(
-    BuildContext context,
-    ProfileProvider profile,
-  ) async {
-    if (profile.isSignedIn) {
-      return;
-    }
-    final TextEditingController email = TextEditingController();
-    final TextEditingController name = TextEditingController();
-    final bool? result = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('Вход'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            TextField(
-              controller: name,
-              decoration: const InputDecoration(hintText: 'Имя'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: email,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(hintText: 'Email'),
-            ),
-          ],
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Отмена'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Войти'),
-          ),
-        ],
-      ),
-    );
-    if (result == true && email.text.trim().isNotEmpty) {
-      await profile.signIn(
-        email: email.text.trim(),
-        name: name.text.trim().isEmpty ? 'Покупатель' : name.text.trim(),
-      );
-    }
-  }
 }
 
 class _SectionLabel extends StatelessWidget {

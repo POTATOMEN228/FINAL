@@ -6,26 +6,61 @@ import '../models/user_profile.dart';
 import '../services/local_storage.dart';
 import '../services/secure_storage_service.dart';
 
+/// Where the shopper stands in the authentication flow.
+///
+/// * [unknown] — the session has not been checked yet (only used by tests
+///   and by `ProfileProvider` when bootstrapped without a status).
+/// * [signedOut] — first launch or after an explicit sign out: the welcome
+///   screen is shown.
+/// * [guest] — browsing without an account; buying requires a sign in.
+/// * [signedIn] — encrypted session token present, full access.
+enum AuthStatus { unknown, signedOut, guest, signedIn }
+
 /// Customer profile + the encrypted demo session.
 class ProfileProvider extends ChangeNotifier {
   ProfileProvider({
     SecureStorageService? secureStorage,
     UserProfile? initial,
+    AuthStatus initialStatus = AuthStatus.unknown,
   })  : _secureStorage = secureStorage ?? SecureStorageService(),
-        _profile = initial ?? _restoreProfile() ?? const UserProfile();
+        _profile = initial ?? _restoreProfile() ?? const UserProfile(),
+        _status = initialStatus;
 
   final SecureStorageService _secureStorage;
   UserProfile _profile;
-  bool _signedIn = false;
+  AuthStatus _status;
 
   UserProfile get profile => _profile;
 
-  bool get isSignedIn => _signedIn;
+  AuthStatus get status => _status;
 
-  /// Called during bootstrap: checks the Keychain/Keystore for a token.
+  bool get isSignedIn => _status == AuthStatus.signedIn;
+
+  bool get isGuest => _status == AuthStatus.guest;
+
+  /// Signed in **or** browsing as a guest — the app itself is unlocked.
+  bool get hasSession =>
+      _status == AuthStatus.signedIn || _status == AuthStatus.guest;
+
+  /// Called during bootstrap when the initial status was not resolved in
+  /// `main()`: checks the Keychain/Keystore for a token, then the guest flag.
   Future<void> restoreSession() async {
     final String? token = await _secureStorage.readSession();
-    _signedIn = token != null && token.isNotEmpty;
+    if (token != null && token.isNotEmpty) {
+      _status = AuthStatus.signedIn;
+    } else if (LocalStorage.isGuest) {
+      _status = AuthStatus.guest;
+    } else {
+      _status = AuthStatus.signedOut;
+    }
+    notifyListeners();
+  }
+
+  /// Guests can browse everything; the buy actions call [ensureSignedIn]
+  /// before they let a purchase through.
+  Future<void> continueAsGuest() async {
+    _status = AuthStatus.guest;
+    await LocalStorage.setGuest(true);
     notifyListeners();
   }
 
@@ -36,15 +71,30 @@ class ProfileProvider extends ChangeNotifier {
     await _secureStorage.saveSession(
       'gz_${DateTime.now().millisecondsSinceEpoch}',
     );
-    _signedIn = true;
-    _profile = _profile.copyWith(name: name, email: _maskEmail(email));
+    await LocalStorage.setGuest(false);
+    _status = AuthStatus.signedIn;
+    _profile = _profile.copyWith(
+      name: name.trim().isEmpty ? _nameFromEmail(email) : name.trim(),
+      email: _maskEmail(email.trim()),
+    );
     notifyListeners();
     await _persist();
   }
 
+  /// Sign up collects the same fields as sign in; the demo backend has no
+  /// separate account store, so both paths share one implementation.
+  Future<void> signUp({
+    required String email,
+    required String name,
+  }) =>
+      signIn(email: email, name: name);
+
+  /// Clears the encrypted token and the guest flag. The router listens to
+  /// this provider and returns to the welcome screen immediately.
   Future<void> signOut() async {
     await _secureStorage.clearSession();
-    _signedIn = false;
+    await LocalStorage.setGuest(false);
+    _status = AuthStatus.signedOut;
     notifyListeners();
   }
 
@@ -68,6 +118,21 @@ class ProfileProvider extends ChangeNotifier {
         ? '*' * name.length
         : '${name.substring(0, 2)}${'*' * (name.length - 2)}';
     return '$masked$domain';
+  }
+
+  /// Signing in from the checkout guard has no name field, so the local
+  /// part of the email becomes a friendly display name ("artist" → "Artist").
+  static String _nameFromEmail(String email) {
+    final String local = email.trim().split('@').first;
+    final String cleaned = local.replaceAll(RegExp(r'[._-]+'), ' ').trim();
+    if (cleaned.isEmpty) {
+      return 'Customer';
+    }
+    return cleaned
+        .split(' ')
+        .where((String part) => part.isNotEmpty)
+        .map((String part) => part[0].toUpperCase() + part.substring(1))
+        .join(' ');
   }
 
   Future<void> _persist() =>

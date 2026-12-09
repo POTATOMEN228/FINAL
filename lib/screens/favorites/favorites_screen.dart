@@ -20,9 +20,9 @@ class FavoritesScreen extends StatelessWidget {
       body: favorites.products.isEmpty
           ? EmptyView(
               icon: Icons.favorite_border_rounded,
-              title: 'В желаемом пусто',
-              message: 'Нажимайте на сердечко на карточке товара.',
-              actionLabel: 'В каталог',
+              title: 'Your wishlist is empty',
+              message: 'Tap the heart on a product card to save it here.',
+              actionLabel: 'Browse catalog',
               onAction: () => context.go(Routes.catalog),
             )
           : GridView.builder(

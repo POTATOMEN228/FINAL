@@ -6,7 +6,7 @@ import '../../core/theme/app_text_styles.dart';
 import '../../models/product.dart';
 import '../../providers/products_provider.dart';
 
-/// Full-screen photo viewer ("Фото товара 1/7").
+/// Full-screen photo viewer ("Product photo 1/7").
 class GalleryScreen extends StatefulWidget {
   const GalleryScreen({super.key, required this.productId});
 
@@ -60,7 +60,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                   child: Column(
                     children: <Widget>[
                       Text(
-                        'Фото товара',
+                        'Product photo',
                         style: AppTextStyles.body.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,

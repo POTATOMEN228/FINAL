@@ -62,9 +62,9 @@ class Order {
 }
 
 enum OrderStatus {
-  processing('В обработке'),
-  shipped('В пути'),
-  delivered('Доставлен');
+  processing('Processing'),
+  shipped('In transit'),
+  delivered('Delivered');
 
   const OrderStatus(this.label);
 

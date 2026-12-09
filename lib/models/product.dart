@@ -3,10 +3,10 @@ import 'package:flutter/foundation.dart';
 /// Store sections. Kept as an enum so the catalog, filters and the API
 /// mapper all speak the same language.
 enum ProductCategory {
-  tablets('tablets', 'Планшеты'),
-  stylus('stylus', 'Стилусы'),
-  nibs('nibs', 'Нибсы'),
-  accessories('accessories', 'Аксессуары');
+  tablets('tablets', 'Tablets'),
+  stylus('stylus', 'Stylus'),
+  nibs('nibs', 'Nibs'),
+  accessories('accessories', 'Accessories');
 
   const ProductCategory(this.slug, this.label);
 

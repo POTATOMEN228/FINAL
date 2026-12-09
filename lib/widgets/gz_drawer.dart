@@ -10,7 +10,7 @@ import '../providers/favorites_provider.dart';
 import '../providers/theme_provider.dart';
 import 'gz_logo.dart';
 
-/// Side menu from the mockup: Корзина / Уведомления / Желаемое / Профиль.
+/// Side menu from the mockup: Cart / Notifications / Wishlist / Profile.
 class GzDrawer extends StatelessWidget {
   const GzDrawer({super.key});
 
@@ -44,36 +44,36 @@ class GzDrawer extends StatelessWidget {
             const SizedBox(height: 12),
             _DrawerItem(
               icon: Icons.shopping_basket_outlined,
-              label: 'Корзина',
+              label: 'Cart',
               badge: cartCount,
               onTap: () => _go(context, Routes.cart),
             ),
             _DrawerItem(
               icon: Icons.notifications_none_rounded,
-              label: 'Уведомления',
+              label: 'Notifications',
               onTap: () => _go(context, Routes.orders),
             ),
             _DrawerItem(
               icon: Icons.favorite_border_rounded,
-              label: 'Желаемое',
+              label: 'Wishlist',
               badge: favoritesCount,
               onTap: () => _go(context, Routes.favorites),
             ),
             _DrawerItem(
               icon: Icons.person_outline_rounded,
-              label: 'Профиль',
+              label: 'Profile',
               onTap: () => _go(context, Routes.profile),
             ),
             const Spacer(),
             const Divider(height: 1),
             _DrawerItem(
               icon: Icons.grid_view_rounded,
-              label: 'Каталог',
+              label: 'Catalog',
               onTap: () => _go(context, Routes.catalog),
             ),
             _DrawerItem(
               icon: Icons.settings_outlined,
-              label: 'Настройки',
+              label: 'Settings',
               onTap: () => _go(context, Routes.settings),
             ),
             Padding(
@@ -82,7 +82,7 @@ class GzDrawer extends StatelessWidget {
                 children: <Widget>[
                   const Icon(Icons.dark_mode_outlined, size: 22),
                   const SizedBox(width: 18),
-                  Text('Тёмная тема', style: AppTextStyles.body),
+                  Text('Dark theme', style: AppTextStyles.body),
                   const Spacer(),
                   Switch.adaptive(
                     value: context.watch<ThemeProvider>().isDark,

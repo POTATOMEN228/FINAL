@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/utils/auth_guard.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/cart_item.dart';
 import '../../providers/cart_provider.dart';
@@ -23,9 +24,9 @@ class CartScreen extends StatelessWidget {
       body: cart.isEmpty
           ? EmptyView(
               icon: Icons.shopping_basket_outlined,
-              title: 'Корзина пуста',
-              message: 'Добавьте планшет или стилус, чтобы оформить заказ.',
-              actionLabel: 'Перейти в каталог',
+              title: 'Your cart is empty',
+              message: 'Add a tablet or stylus to place an order.',
+              actionLabel: 'Browse catalog',
               onAction: () => context.go(Routes.catalog),
             )
           : Column(
@@ -63,7 +64,7 @@ class _CartHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: <Widget>[
-        Text('Корзина', style: AppTextStyles.h1(context)),
+        Text('Cart', style: AppTextStyles.h1(context)),
         const Spacer(),
         Material(
           color: AppColors.accentOrange,
@@ -79,7 +80,7 @@ class _CartHeader extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
               child: Text(
-                'выбрать все',
+                'select all',
                 style: AppTextStyles.body.copyWith(
                   fontSize: 14,
                   color: AppColors.textPrimary,
@@ -116,7 +117,7 @@ class _SelectionBox extends StatelessWidget {
           ),
           const SizedBox(width: 14),
           Text(
-            'выбрано ',
+            'Selected ',
             style: AppTextStyles.body.copyWith(
               fontSize: 20,
               color: theme.colorScheme.onSurfaceVariant,
@@ -132,7 +133,7 @@ class _SelectionBox extends StatelessWidget {
             ),
           ),
           Text(
-            ' из ${cart.totalCount}',
+            ' of ${cart.totalCount}',
             style: AppTextStyles.body.copyWith(
               fontSize: 20,
               color: theme.colorScheme.onSurfaceVariant,
@@ -362,7 +363,7 @@ class _CheckoutBar extends StatelessWidget {
             Row(
               children: <Widget>[
                 Text(
-                  'Итого',
+                  'Total',
                   style: AppTextStyles.body.copyWith(
                     fontSize: 15,
                     color: theme.colorScheme.onSurfaceVariant,
@@ -379,14 +380,22 @@ class _CheckoutBar extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: FilledButton(
-                onPressed: enabled ? () => context.push(Routes.checkout) : null,
+                onPressed: enabled
+                    ? () async {
+                        final bool allowed = await ensureSignedIn(context);
+                        if (!allowed || !context.mounted) {
+                          return;
+                        }
+                        context.push(Routes.checkout);
+                      }
+                    : null,
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.accentGreen,
                   foregroundColor: AppColors.textPrimary,
                   disabledBackgroundColor: theme.colorScheme.outline,
                   minimumSize: const Size(0, 50),
                 ),
-                child: const Text('Оформить заказ'),
+                child: const Text('Place order'),
               ),
             ),
           ],

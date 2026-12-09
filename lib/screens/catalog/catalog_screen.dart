@@ -57,7 +57,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
     }
     if (catalog.status == CatalogStatus.error) {
       return ErrorView(
-        message: catalog.errorMessage ?? 'Проверьте соединение.',
+        message: catalog.errorMessage ?? 'Check your connection.',
         onRetry: catalog.retry,
       );
     }
@@ -65,11 +65,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
     if (products.isEmpty) {
       return EmptyView(
         icon: Icons.search_off_rounded,
-        title: 'Ничего не найдено',
+        title: 'Nothing found',
         message: catalog.hasActiveFilters
-            ? 'Попробуйте изменить фильтры или поисковый запрос.'
-            : 'Каталог пока пуст.',
-        actionLabel: catalog.hasActiveFilters ? 'Сбросить фильтры' : null,
+            ? 'Try changing the filters or your search query.'
+            : 'The catalog is empty.',
+        actionLabel: catalog.hasActiveFilters ? 'Reset filters' : null,
         onAction: catalog.hasActiveFilters ? catalog.clearFilters : null,
       );
     }
@@ -196,7 +196,7 @@ class _FiltersSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            Text('Бренд', style: AppTextStyles.h2(context).copyWith(fontSize: 16)),
+            Text('Brand', style: AppTextStyles.h2(context).copyWith(fontSize: 16)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -216,7 +216,7 @@ class _FiltersSheet extends StatelessWidget {
               }).toList(growable: false),
             ),
             const SizedBox(height: 20),
-            Text('Тип', style: AppTextStyles.h2(context).copyWith(fontSize: 16)),
+            Text('Type', style: AppTextStyles.h2(context).copyWith(fontSize: 16)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -241,14 +241,14 @@ class _FiltersSheet extends StatelessWidget {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: catalog.clearFilters,
-                    child: const Text('Сбросить'),
+                    child: const Text('Reset'),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Показать'),
+                    child: const Text('Show'),
                   ),
                 ),
               ],

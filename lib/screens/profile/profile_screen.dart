@@ -43,36 +43,46 @@ class ProfileScreen extends StatelessWidget {
           const SizedBox(height: 22),
           _MenuRow(
             icon: Icons.inventory_2_outlined,
-            label: 'заказы',
+            label: 'Orders',
             onTap: () => context.push(Routes.orders),
           ),
           _MenuRow(
             icon: Icons.shopping_basket_outlined,
-            label: 'корзина',
+            label: 'Cart',
             onTap: () => context.push(Routes.cart),
           ),
           _MenuRow(
             icon: Icons.favorite_border_rounded,
-            label: 'избранное',
+            label: 'Wishlist',
             onTap: () => context.push(Routes.favorites),
           ),
           _MenuRow(
             icon: Icons.chat_bubble_outline_rounded,
-            label: 'отзывы',
+            label: 'Reviews',
             onTap: () => context.push(Routes.reviews),
           ),
           _MenuRow(
             icon: Icons.location_on_outlined,
-            label: 'Адрес доставки',
+            label: 'Delivery address',
             subtitle: profile.profile.address,
             onTap: () => _editAddress(context, profile),
           ),
+          if (!profile.isSignedIn)
+            _MenuRow(
+              icon: Icons.login_rounded,
+              label: 'Sign in or create account',
+              subtitle: 'Unlock checkout and order history',
+              onTap: () => context.push(
+                Routes.signInWith(next: Routes.profile),
+              ),
+            ),
+          _SignOutRow(profile: profile),
           const SizedBox(height: 8),
           const Divider(height: 1),
           const SizedBox(height: 18),
           Center(
             child: Text(
-              'История покупок',
+              'Purchase history',
               style: AppTextStyles.h2(context).copyWith(fontSize: 18),
             ),
           ),
@@ -92,7 +102,7 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'У вас пусто.',
+                    'Nothing here yet.',
                     style: AppTextStyles.body.copyWith(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
@@ -115,15 +125,15 @@ class ProfileScreen extends StatelessWidget {
             ),
           const SizedBox(height: 24),
           SectionTitle(
-            title: 'Рекомендуем',
-            actionLabel: 'История',
+            title: 'Recommended',
+            actionLabel: 'History',
             onAction: () => context.push(Routes.orders),
             padding: const EdgeInsets.only(right: 20, bottom: 10),
           ),
           Padding(
             padding: const EdgeInsets.only(right: 20),
             child: Text(
-              'Подобрано по вашим покупкам',
+              'Based on your purchases',
               style: AppTextStyles.caption,
             ),
           ),
@@ -154,20 +164,20 @@ class ProfileScreen extends StatelessWidget {
     final String? value = await showDialog<String>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('Адрес доставки'),
+        title: const Text('Delivery address'),
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(hintText: 'Город, улица, дом'),
+          decoration: const InputDecoration(hintText: 'City, street, building'),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Отмена'),
+            child: const Text('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(controller.text),
-            child: const Text('Сохранить'),
+            child: const Text('Save'),
           ),
         ],
       ),
@@ -232,13 +242,23 @@ class _AvatarHeader extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         Text(
-          profile.profile.name,
+          profile.isSignedIn
+              ? (profile.profile.name.isEmpty
+                    ? 'Customer'
+                    : profile.profile.name)
+              : 'Guest',
           style: AppTextStyles.h1(context).copyWith(fontSize: 24),
         ),
-        Text(
-          profile.profile.email,
-          style: AppTextStyles.caption.copyWith(fontSize: 13),
-        ),
+        if (profile.profile.email.isNotEmpty)
+          Text(
+            profile.profile.email,
+            style: AppTextStyles.caption.copyWith(fontSize: 13),
+          )
+        else
+          Text(
+            'Browsing as a guest · sign in to buy',
+            style: AppTextStyles.caption.copyWith(fontSize: 13),
+          ),
         if (profile.profile.phone.isNotEmpty)
           Text(
             profile.profile.phone,
@@ -255,16 +275,16 @@ class _AvatarHeader extends StatelessWidget {
     final String? value = await showDialog<String>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('Имя'),
+        title: const Text('Name'),
         content: TextField(controller: controller, autofocus: true),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Отмена'),
+            child: const Text('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(controller.text),
-            child: const Text('Сохранить'),
+            child: const Text('Save'),
           ),
         ],
       ),
@@ -272,6 +292,73 @@ class _AvatarHeader extends StatelessWidget {
     if (value != null && value.trim().isNotEmpty) {
       await profile.updateProfile(profile.profile.copyWith(name: value.trim()));
     }
+  }
+}
+
+class _SignOutRow extends StatelessWidget {
+  const _SignOutRow({required this.profile});
+
+  final ProfileProvider profile;
+
+  Future<void> _confirm(BuildContext context) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text('Sign out?'),
+        content: const Text(
+          'You will return to the welcome screen. Your cart and wishlist '
+          'stay saved on this device.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.accentRed,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Sign Out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await profile.signOut();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () => _confirm(context),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        child: Row(
+          children: <Widget>[
+            const Icon(
+              Icons.logout_rounded,
+              color: AppColors.accentRed,
+              size: 26,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                'Sign Out',
+                style: AppTextStyles.body.copyWith(
+                  fontSize: 16,
+                  color: AppColors.accentRed,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
+          ],
+        ),
+      ),
+    );
   }
 }
 

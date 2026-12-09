@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/utils/auth_guard.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/cart_item.dart';
 import '../../models/order.dart';
@@ -35,16 +36,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       body: items.isEmpty
           ? EmptyView(
               icon: Icons.receipt_long_outlined,
-              title: 'Нет товаров для оформления',
-              message: 'Выберите хотя бы один товар в корзине.',
-              actionLabel: 'В корзину',
+              title: 'No items to check out',
+              message: 'Select at least one item in your cart.',
+              actionLabel: 'Add to cart',
               onAction: () => context.go(Routes.cart),
             )
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
               children: <Widget>[
                 Text(
-                  'Оформление заказа',
+                  'Checkout',
                   style: AppTextStyles.body.copyWith(
                     fontSize: 22,
                     fontWeight: FontWeight.w500,
@@ -67,7 +68,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   children: <Widget>[
                     Expanded(
                       child: _BigButton(
-                        label: 'Отмена',
+                        label: 'Cancel',
                         color: AppColors.accentRed,
                         onTap: () => context.pop(),
                       ),
@@ -76,7 +77,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     Expanded(
                       flex: 2,
                       child: _BigButton(
-                        label: 'Оформить заказ',
+                        label: 'Place order',
                         color: AppColors.accentGreen,
                         onTap: () => _placeOrder(context, items, cart, profile),
                       ),
@@ -94,12 +95,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     CartProvider cart,
     ProfileProvider profile,
   ) async {
+    if (!profile.isSignedIn) {
+      await ensureSignedIn(context, next: Routes.checkout);
+      return;
+    }
     if (!_agreed) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           const SnackBar(
-            content: Text('Подтвердите согласие на обработку данных'),
+            content: Text('Please accept the data processing terms'),
           ),
         );
       return;
@@ -141,6 +146,10 @@ class _RecipientCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final String name = profile.profile.name.isEmpty
+        ? 'Customer'
+        : profile.profile.name;
+    final String phone = profile.profile.phone;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
@@ -152,16 +161,16 @@ class _RecipientCard extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Text('Получатель', style: AppTextStyles.h2(context)),
+              Text('Recipient', style: AppTextStyles.h2(context)),
               const Spacer(),
               TextButton(
-                onPressed: () => _showInfo(context, 'Получатель'),
+                onPressed: () => _showInfo(context, 'Recipient'),
                 style: TextButton.styleFrom(
                   padding: EdgeInsets.zero,
                   minimumSize: const Size(0, 24),
                 ),
                 child: Text(
-                  'Изменить получателя',
+                  'Change recipient',
                   style: AppTextStyles.caption.copyWith(
                     fontSize: 11,
                     color: theme.colorScheme.primary,
@@ -171,7 +180,7 @@ class _RecipientCard extends StatelessWidget {
             ],
           ),
           Text(
-            '${profile.profile.name}, ${profile.profile.phone}',
+            phone.isEmpty ? name : '$name, $phone',
             style: AppTextStyles.body.copyWith(fontSize: 13),
           ),
           const SizedBox(height: 8),
@@ -184,13 +193,13 @@ class _RecipientCard extends StatelessWidget {
                 ),
               ),
               TextButton(
-                onPressed: () => _showInfo(context, 'Адрес доставки'),
+                onPressed: () => _showInfo(context, 'Delivery address'),
                 style: TextButton.styleFrom(
                   padding: EdgeInsets.zero,
                   minimumSize: const Size(0, 24),
                 ),
                 child: Text(
-                  'Изменить Адрес',
+                  'Change address',
                   style: AppTextStyles.caption.copyWith(
                     fontSize: 11,
                     color: theme.colorScheme.primary,
@@ -209,9 +218,9 @@ class _RecipientCard extends StatelessWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('$title можно изменить в профиле'),
+          content: Text('$title can be changed in your profile'),
           action: SnackBarAction(
-            label: 'Профиль',
+            label: 'Profile',
             onPressed: () => context.push(Routes.profile),
           ),
         ),
@@ -229,7 +238,7 @@ class _DeliveryCard extends StatefulWidget {
 }
 
 class _DeliveryCardState extends State<_DeliveryCard> {
-  String _delivery = 'Курьером';
+  String _delivery = 'Courier';
 
   @override
   Widget build(BuildContext context) {
@@ -246,10 +255,10 @@ class _DeliveryCardState extends State<_DeliveryCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text('Доставка', style: AppTextStyles.h2(context)),
+          Text('Delivery', style: AppTextStyles.h2(context)),
           const SizedBox(height: 8),
           Text(
-            'тип доставки',
+            'delivery type',
             style: AppTextStyles.body.copyWith(
               fontSize: 13,
               fontWeight: FontWeight.w700,
@@ -272,12 +281,12 @@ class _DeliveryCardState extends State<_DeliveryCard> {
                 style: AppTextStyles.body.copyWith(fontSize: 13),
                 items: const <DropdownMenuItem<String>>[
                   DropdownMenuItem<String>(
-                    value: 'Курьером',
-                    child: Text('Курьером — 0 ₸'),
+                    value: 'Courier',
+                    child: Text('Courier — 0 ₸'),
                   ),
                   DropdownMenuItem<String>(
-                    value: 'Самовывоз',
-                    child: Text('Самовывоз — 0 ₸'),
+                    value: 'Pickup',
+                    child: Text('Pickup — 0 ₸'),
                   ),
                 ],
                 onChanged: (String? value) {
@@ -346,7 +355,7 @@ class _DeliveryCardState extends State<_DeliveryCard> {
                       style: AppTextStyles.body.copyWith(fontSize: 13),
                     ),
                     Text(
-                      'Цвет: ${first.product.brand} • Доставка : KZ',
+                      'Color: ${first.product.brand} • Delivery: KZ',
                       style: AppTextStyles.caption.copyWith(fontSize: 11),
                     ),
                   ],
@@ -388,7 +397,7 @@ class _TotalCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text('Итого', style: AppTextStyles.h2(context)),
+              Text('Total', style: AppTextStyles.h2(context)),
               const Spacer(),
               Text(
                 formatTenge(total),
@@ -405,9 +414,9 @@ class _TotalCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'Нажимая «Оформить заказ», вы принимаете условия '
-            'пользовательских соглашений и даёте согласие на обработку '
-            'персональных данных и политике конфиденциальности.',
+            'By placing an order, you accept the '
+            'user agreement and consent to the processing of '
+            'personal data under the privacy policy.',
             style: AppTextStyles.caption.copyWith(fontSize: 9.5, height: 1.35),
           ),
           const SizedBox(height: 10),
@@ -425,7 +434,7 @@ class _TotalCard extends StatelessWidget {
                       vertical: 6,
                     ),
                     child: Text(
-                      'согласен(на)',
+                      'I agree',
                       style: AppTextStyles.body.copyWith(
                         fontSize: 12,
                         color: AppColors.textPrimary,
@@ -539,14 +548,14 @@ class _SuccessDialog extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             Text(
-              'Заказ успешно оформлен',
+              'Order placed',
               textAlign: TextAlign.center,
               style: AppTextStyles.h1(context).copyWith(fontSize: 19),
             ),
             const SizedBox(height: 10),
             Text(
-              'Ваш заказ успешно оформлен. Мы свяжемся с вами в ближайшее '
-              'время. Номер вашего заказа ${order.id}',
+              'Your order has been placed. We will contact you shortly.'
+              'Your order number is ${order.id}',
               textAlign: TextAlign.center,
               style: AppTextStyles.body.copyWith(
                 fontSize: 12.5,
@@ -563,7 +572,7 @@ class _SuccessDialog extends StatelessWidget {
                   foregroundColor: AppColors.textPrimary,
                   minimumSize: const Size(0, 46),
                 ),
-                child: const Text('Вернуться в магазин'),
+                child: const Text('Back to store'),
               ),
             ),
           ],

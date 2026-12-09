@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_text_styles.dart';
 
-/// Section heading with an optional trailing action ("История", "Все").
+/// Section heading with an optional trailing action ("History", "All").
 class SectionTitle extends StatelessWidget {
   const SectionTitle({
     super.key,

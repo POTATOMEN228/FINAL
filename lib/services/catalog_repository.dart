@@ -53,7 +53,7 @@ class CatalogRepository {
       );
       final String? body = response.data;
       if (body == null || body.isEmpty) {
-        throw const CatalogException('Сервер вернул пустой ответ.');
+        throw const CatalogException('The server returned an empty response.');
       }
       final CatalogSnapshot snapshot = parse(body);
       await LocalStorage.write(LocalStorage.catalogCacheKey, body);
@@ -61,7 +61,7 @@ class CatalogRepository {
     } on DioException catch (error) {
       throw CatalogException(_friendlyMessage(error));
     } on FormatException {
-      throw const CatalogException('Не удалось прочитать данные каталога.');
+      throw const CatalogException('Could not read the catalog data.');
     }
   }
 
@@ -111,20 +111,20 @@ class CatalogRepository {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
-        return 'Превышено время ожидания. Проверьте соединение и попробуйте снова.';
+        return 'Request timed out. Check your connection and try again.';
       case DioExceptionType.connectionError:
-        return 'Нет подключения к интернету. Проверьте сеть и повторите попытку.';
+        return 'No internet connection. Check your network and try again.';
       case DioExceptionType.badResponse:
         final int? code = error.response?.statusCode;
-        return 'Сервер ответил ошибкой${code == null ? '' : ' $code'}. Попробуйте ещё раз.';
+        return 'Server returned an error${code == null ? '' : ' $code'}. Please try again.';
       case DioExceptionType.cancel:
-        return 'Запрос был отменён.';
+        return 'The request was cancelled.';
       case DioExceptionType.transformTimeout:
-        return 'Не удалось обработать ответ сервера. Попробуйте ещё раз.';
+        return 'Could not process the server response. Please try again.';
       case DioExceptionType.badCertificate:
-        return 'Не удалось проверить сертификат сервера.';
+        return 'Could not verify the server certificate.';
       case DioExceptionType.unknown:
-        return 'Не удалось загрузить каталог. Проверьте соединение.';
+        return 'Could not load the catalog. Check your connection.';
     }
   }
 }

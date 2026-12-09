@@ -23,19 +23,29 @@ class GzApp extends StatefulWidget {
 }
 
 class _GzAppState extends State<GzApp> {
-  final GoRouter _router = buildRouter();
+  GoRouter? _router;
   final AppLinks _appLinks = AppLinks();
   StreamSubscription<Uri>? _linkSubscription;
 
   @override
   void initState() {
     super.initState();
-    _initDeepLinks();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ProfileProvider>().restoreSession();
       // Show the cached catalog instantly, then refresh from the live API.
       context.read<ProductsProvider>().load(force: true);
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_router != null) {
+      return;
+    }
+    // The router listens to ProfileProvider, so the auth gate reacts to
+    // sign in / guest / sign out without rebuilding the router itself.
+    _router = buildRouter(auth: context.read<ProfileProvider>());
+    _initDeepLinks();
   }
 
   Future<void> _initDeepLinks() async {
@@ -56,14 +66,14 @@ class _GzAppState extends State<GzApp> {
   void _handleLink(Uri uri) {
     final String? location = resolveDeepLink(uri);
     if (location != null) {
-      _router.go(location);
+      _router?.go(location);
     }
   }
 
   @override
   void dispose() {
     _linkSubscription?.cancel();
-    _router.dispose();
+    _router?.dispose();
     super.dispose();
   }
 
@@ -72,18 +82,23 @@ class _GzAppState extends State<GzApp> {
     final ThemeProvider theme = context.watch<ThemeProvider>();
 
     return MaterialApp.router(
-      title: 'GZ — инструменты для художников',
+      title: 'GZ — tools for artists',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: theme.themeMode,
+      locale: const Locale('en', 'US'),
+      supportedLocales: const <Locale>[Locale('en', 'US')],
       routerConfig: _router,
     );
   }
 }
 
 /// Providers are created once and live for the whole session.
-List<SingleChildWidget> buildProviders({required bool isDark}) {
+List<SingleChildWidget> buildProviders({
+  required bool isDark,
+  AuthStatus initialAuth = AuthStatus.unknown,
+}) {
   return <SingleChildWidget>[
     ChangeNotifierProvider<ThemeProvider>(
       create: (_) => ThemeProvider(isDark: isDark),
@@ -96,6 +111,8 @@ List<SingleChildWidget> buildProviders({required bool isDark}) {
       create: (_) => FavoritesProvider(),
     ),
     ChangeNotifierProvider<OrdersProvider>(create: (_) => OrdersProvider()),
-    ChangeNotifierProvider<ProfileProvider>(create: (_) => ProfileProvider()),
+    ChangeNotifierProvider<ProfileProvider>(
+      create: (_) => ProfileProvider(initialStatus: initialAuth),
+    ),
   ];
 }

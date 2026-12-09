@@ -5,7 +5,7 @@ import '../core/theme/app_text_styles.dart';
 
 /// The three explicit feed states required by the rubric.
 class LoadingView extends StatelessWidget {
-  const LoadingView({super.key, this.message = 'Загружаем каталог…'});
+  const LoadingView({super.key, this.message = 'Loading catalog…'});
 
   final String message;
 
@@ -36,7 +36,7 @@ class ErrorView extends StatelessWidget {
     super.key,
     required this.message,
     required this.onRetry,
-    this.title = 'Что-то пошло не так',
+    this.title = 'Something went wrong',
   });
 
   final String message;
@@ -78,7 +78,7 @@ class ErrorView extends StatelessWidget {
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('Повторить'),
+              label: const Text('Retry'),
             ),
           ],
         ),

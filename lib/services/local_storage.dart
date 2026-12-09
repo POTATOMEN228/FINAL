@@ -13,6 +13,7 @@ abstract final class LocalStorage {
   static const String _kProfile = 'gz.profile';
   static const String _kCatalogCache = 'gz.catalogCache';
   static const String _kRecentSearches = 'gz.recentSearches';
+  static const String _kGuest = 'gz.guest';
 
   static late SharedPreferences _prefs;
 
@@ -25,6 +26,13 @@ abstract final class LocalStorage {
 
   static Future<void> setDarkMode(bool value) =>
       _prefs.setBool(_kDarkMode, value);
+
+  // Guest mode ------------------------------------------------------------
+  /// Remembers that the shopper chose "Continue as guest", so the welcome
+  /// screen is not shown again on every cold start.
+  static bool get isGuest => _prefs.getBool(_kGuest) ?? false;
+
+  static Future<void> setGuest(bool value) => _prefs.setBool(_kGuest, value);
 
   // Raw JSON blobs --------------------------------------------------------
   static String? read(String key) => _prefs.getString(key);

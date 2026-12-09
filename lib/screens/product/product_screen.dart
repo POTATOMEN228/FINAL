@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/utils/auth_guard.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/product.dart';
 import '../../providers/cart_provider.dart';
@@ -45,11 +46,11 @@ class ProductScreen extends StatelessWidget {
         appBar: const GzAppBar(),
         body: EmptyView(
           icon: Icons.inventory_2_outlined,
-          title: 'Товар не найден',
+          title: 'Product not found',
           message: catalog.isLoading
-              ? 'Каталог ещё загружается…'
-              : 'Возможно, объявление снято с продажи.',
-          actionLabel: catalog.isLoading ? null : 'В каталог',
+              ? 'The catalog is still loading…'
+              : 'This listing may no longer be available.',
+          actionLabel: catalog.isLoading ? null : 'Browse catalog',
           onAction: () => context.go(Routes.catalog),
         ),
       );
@@ -87,8 +88,8 @@ class ProductScreen extends StatelessWidget {
                           duration: const Duration(milliseconds: 1200),
                           content: Text(
                             added
-                                ? 'Добавлено в желаемое'
-                                : 'Удалено из желаемого',
+                                ? 'Added to wishlist'
+                                : 'Removed from wishlist',
                           ),
                         ),
                       );
@@ -132,7 +133,7 @@ class ProductScreen extends StatelessWidget {
                     TextSpan(
                       children: <TextSpan>[
                         TextSpan(
-                          text: '${formatInteger(product.reviewsCount)} отзывов',
+                          text: '${formatInteger(product.reviewsCount)} reviews',
                           style: const TextStyle(
                             color: AppColors.primary,
                             fontWeight: FontWeight.w600,
@@ -140,7 +141,7 @@ class ProductScreen extends StatelessWidget {
                         ),
                         const TextSpan(text: ', '),
                         TextSpan(
-                          text: '${formatInteger(product.soldCount)} купили',
+                          text: '${formatInteger(product.soldCount)} sold',
                           style: const TextStyle(
                             color: AppColors.primary,
                             fontWeight: FontWeight.w600,
@@ -203,7 +204,7 @@ class ProductScreen extends StatelessWidget {
                 _PriceCard(product: product),
                 const SizedBox(height: 26),
                 Text(
-                  'Похожие объявления',
+                  'Similar listings',
                   style: AppTextStyles.h2(context).copyWith(fontSize: 16),
                 ),
                 const SizedBox(height: 12),
@@ -264,7 +265,7 @@ class _Breadcrumbs extends StatelessWidget {
           const SizedBox(width: 6),
           Expanded(
             child: Text(
-              'Главная / Планшеты / ${title.toLowerCase()}',
+              'Home / Tablets / ${title.toLowerCase()}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.caption.copyWith(fontSize: 10),
@@ -497,7 +498,7 @@ class _PriceCard extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            'Цена за 1 штуку',
+            'Price per item',
             style: AppTextStyles.body.copyWith(
               fontSize: 13,
               color: theme.colorScheme.onSurfaceVariant,
@@ -508,9 +509,13 @@ class _PriceCard extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: _ActionButton(
-                  label: 'Купить сейчас',
+                  label: 'Buy now',
                   background: AppColors.accentGreen,
-                  onTap: () {
+                  onTap: () async {
+                    final bool allowed = await ensureSignedIn(context);
+                    if (!allowed || !context.mounted) {
+                      return;
+                    }
                     context.read<CartProvider>().add(product);
                     context.push(Routes.checkout);
                   },
@@ -519,7 +524,7 @@ class _PriceCard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: _ActionButton(
-                  label: 'В корзину',
+                  label: 'Add to cart',
                   background: AppColors.accentOrange,
                   onTap: () {
                     context.read<CartProvider>().add(product);
@@ -528,7 +533,7 @@ class _PriceCard extends StatelessWidget {
                       ..showSnackBar(
                         SnackBar(
                           duration: const Duration(milliseconds: 1600),
-                          content: Text('${product.title} — в корзине'),
+                          content: Text('${product.title} added to cart'),
                         ),
                       );
                   },

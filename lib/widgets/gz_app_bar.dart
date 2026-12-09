@@ -41,7 +41,7 @@ class GzAppBar extends StatelessWidget implements PreferredSizeWidget {
       leading: Padding(
         padding: const EdgeInsets.only(left: 8),
         child: IconButton(
-          tooltip: canPop ? 'Назад' : 'Меню',
+          tooltip: canPop ? 'Back' : 'Menu',
           icon: Icon(
             canPop ? Icons.arrow_back_ios_new_rounded : Icons.menu_rounded,
             size: canPop ? 20 : 26,
@@ -63,7 +63,7 @@ class GzAppBar extends StatelessWidget implements PreferredSizeWidget {
       actions: <Widget>[
         if (showSearch)
           IconButton(
-            tooltip: 'Поиск',
+            tooltip: 'Search',
             icon: const Icon(Icons.search_rounded, size: 26),
             onPressed: () => context.push(Routes.search),
           ),
@@ -92,7 +92,7 @@ class _CartButton extends StatelessWidget {
       clipBehavior: Clip.none,
       children: <Widget>[
         IconButton(
-          tooltip: 'Корзина',
+          tooltip: 'Cart',
           icon: const Icon(Icons.shopping_cart_outlined, size: 24),
           onPressed: () => context.push(Routes.cart),
         ),

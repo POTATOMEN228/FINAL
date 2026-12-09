@@ -1,4 +1,4 @@
-/// A customer review shown on the "Отзывы" screen and on the product page.
+/// A customer review shown on the "Reviews" screen and on the product page.
 class Review {
   const Review({
     required this.id,
@@ -25,7 +25,7 @@ class Review {
         (json['photos'] as List<dynamic>?) ?? const <dynamic>[];
     return Review(
       id: '${json['id'] ?? ''}',
-      author: (json['author'] ?? 'Покупатель') as String,
+      author: (json['author'] ?? 'Customer') as String,
       rating: (json['rating'] as num?)?.toInt() ?? 5,
       date: (json['date'] ?? '') as String,
       text: (json['text'] ?? '') as String,

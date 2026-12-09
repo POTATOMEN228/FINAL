@@ -158,7 +158,7 @@ class ProductCard extends StatelessWidget {
   }
 }
 
-/// Compact card for grids ("Похожие объявления", wishlist, home).
+/// Compact card for grids ("Similar listings", wishlist, home).
 class ProductGridCard extends StatelessWidget {
   const ProductGridCard({super.key, required this.product, this.width});
 
@@ -271,7 +271,7 @@ class _FavoriteButton extends StatelessWidget {
             SnackBar(
               duration: const Duration(milliseconds: 1200),
               content: Text(
-                added ? 'Добавлено в желаемое' : 'Удалено из желаемого',
+                added ? 'Added to wishlist' : 'Removed from wishlist',
               ),
             ),
           );
