@@ -1,64 +1,106 @@
-# lab13
-for HM
+# GZ — mobile store for digital artists
 
-## Narxoz Geotagged Photo Diary (LW13)
+A Flutter shopping app for graphic tablets, pens, nibs and accessories, built from the
+**GZ web-shop prototype** in Figma. The mobile flow follows the red-framed screens of the
+design one-to-one: home → catalog → product → gallery → cart → checkout → success →
+profile → reviews.
 
-Cross-platform Flutter app that captures photos with `image_picker`, tags them with
-`geolocator` coordinates, and stores the entries offline with `shared_preferences`.
+<p align="center">
+  <img src="docs/screens/home.png" width="220" alt="Home" />
+  <img src="docs/screens/product.png" width="220" alt="Product" />
+  <img src="docs/screens/cart.png" width="220" alt="Cart" />
+  <img src="docs/screens/profile.png" width="220" alt="Profile" />
+</p>
 
-### Run
+## Features
+
+| Area | Implementation |
+| --- | --- |
+| 3+ connected screens | `go_router` with 10 routes: home, catalog, search, product, gallery, cart, checkout, profile, favorites, orders, settings, reviews |
+| Responsive layout | Everything is built with `ListView`/`Expanded`/`Flexible`; verified at 320 dp and 430 dp — no `RenderFlex` overflow |
+| Motion | `PageView` hero carousel, `Hero` transition product card → product page, pull-to-refresh on home and catalog |
+| Global state | `provider` + `ChangeNotifier`: `ProductsProvider`, `CartProvider`, `FavoritesProvider`, `OrdersProvider`, `ProfileProvider`, `ThemeProvider` |
+| Multi-screen sync | Adding to the cart on the product page updates the cart badge in the app bar, the drawer counter and the checkout total instantly |
+| Consumption syntax | `context.watch` in `build`, `context.read` inside callbacks and `initState` post-frame callbacks |
+| Networking | `dio` → HTTPS JSON catalog; `Product.fromJson` with `(json['price'] as num).toDouble()` |
+| Three UI states | Spinner → feed → error with a Retry button (plus empty state and cached-data banner) |
+| Persistence | Theme preloaded before `runApp`, cart / wishlist / orders / profile saved as JSON in `shared_preferences`, catalog response cached for offline launches |
+| Bonus | `flutter_secure_storage` session token, `gz://product/:id` deep link, debounced live search (350 ms), custom icon + splash |
+
+## Project structure
+
+```
+lib/
+├── core/
+│   ├── config/          # API endpoints (overridable with --dart-define)
+│   ├── router/          # GoRouter + route names + deep-link resolver
+│   ├── theme/           # colours, typography, light/dark ThemeData
+│   └── utils/           # ₸ price / date formatters
+├── models/              # Product, CartItem, Review, Order, UserProfile
+├── providers/           # ChangeNotifier stores (state management)
+├── screens/             # one folder per feature screen
+├── services/            # catalog API, local storage, secure storage
+└── widgets/             # shared UI (app bar, drawer, cards, state views)
+api/
+└── catalog.json         # the REST payload served over HTTPS
+```
+
+## Getting started
 
 ```bash
 flutter pub get
-flutter run            # Android emulator / device
-flutter run -d chrome  # laptop/desktop browser
-flutter test           # unit + widget tests
+flutter run                 # Android device / emulator
+flutter test                # unit tests
+flutter analyze             # lints
 ```
 
-### Laptop camera on web
-
-`image_picker` only opens a camera on mobile browsers, so **Take Photo** on web opens
-an in-app `CameraPreview` backed by `getUserMedia` instead (the `camera` package).
-Allow camera access when Chrome asks; if it was blocked, click the camera icon in the
-address bar, or use **Choose from Gallery** on the camera screen. Webcam captures are
-saved as data URLs so they survive a page reload. Android/iOS still use `image_picker`
-with `ImageSource.camera` as required by the lab.
-
-Android emulator tip: set a mock location before fetching GPS:
+The catalog endpoint defaults to
+`https://raw.githubusercontent.com/POTATOMEN228/FINAL/main/api/catalog.json`.
+Point it anywhere else without touching code:
 
 ```bash
-adb emu geo fix 76.889709 43.238949
+flutter run --dart-define=GZ_API_BASE=https://your-host.example/api
 ```
 
-### Platform permissions
+## State flow
 
-- `android/app/src/main/AndroidManifest.xml`: `CAMERA`, `ACCESS_FINE_LOCATION`,
-  `ACCESS_COARSE_LOCATION`, `READ_MEDIA_IMAGES`.
-- `ios/Runner/Info.plist`: `NSCameraUsageDescription`,
-  `NSPhotoLibraryUsageDescription`, `NSLocationWhenInUseUsageDescription`.
+```
+ProductScreen ──add()──▶ CartProvider ──notifyListeners()──▶ GzAppBar badge
+                                     ├──▶ GzDrawer counter
+                                     └──▶ CheckoutScreen total
+```
 
-### In-class defense
+Every store persists itself through `LocalStorage` right after a mutation, so the
+"kill the app and reopen" test passes: the cart, wishlist, orders, profile and theme
+survive a cold start.
 
-**1. Why is `NSCameraUsageDescription` mandatory on iOS?**
+## Deep links
 
-Apple treats camera/microphone/photos as protected resources. iOS only grants access
-if the app declares a human-readable purpose string in `Info.plist`. Without the key,
-the system kills the app the moment it requests the camera (the process terminates
-with a privacy violation), so the key is both a store-review requirement and a runtime
-safeguard.
+Registered in `AndroidManifest.xml`:
 
-**2. What happens when a user selects "Don't ask again" on Android?**
+```
+gz://product/1
+https://gz.store/product/1
+```
 
-Android records a permanent denial. `Geolocator.requestPermission()` /
-`Permission.camera.request()` then return `deniedForever` / `permanentlyDenied`
-immediately without showing a system dialog. The app cannot re-prompt; it must explain
-the situation and send the user to the system settings page
-(`Geolocator.openAppSettings()` / `openAppSettings()`).
+Test it on a connected device:
 
-**3. How is the GPS flow guarded?**
+```bash
+adb shell am start -a android.intent.action.VIEW -d "gz://product/2"
+```
 
-`Geolocator.isLocationServiceEnabled()` runs first; if device GPS is off, a dialog
-offers `Geolocator.openLocationSettings()`. Then `checkPermission()` /
-`requestPermission()` handle runtime permission, denials are handled without crashing,
-and `getCurrentPosition(accuracy: LocationAccuracy.high)` is wrapped with a timeout and
-a last-known-position fallback while a `CircularProgressIndicator` is shown.
+`resolveDeepLink()` in `lib/core/router/app_router.dart` maps the URI onto a `GoRouter`
+location and pushes the product page.
+
+## Design tokens
+
+| Token | Value |
+| --- | --- |
+| Primary | `#4750A1` |
+| Text | `#2C2E35` / `#6B627D` |
+| Success (buy) | `#A7F432` |
+| Sale / cart | `#FFA62B` |
+| Danger | `#FF5C5C` |
+| Background | `#F9FAFC` |
+| Display font | Urbanist (brand, Latin) |
+| Interface font | Manrope (full Cyrillic) |
