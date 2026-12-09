@@ -5,7 +5,7 @@
     {
       "id": "1",
       "title": "XP PEN DECO 1337 LAVA",
-      "subtitle": "графический планшет 2017 года",
+      "subtitle": "graphics tablet from 2017",
       "brand": "XP-Pen",
       "category": "tablets",
       "price": 24818.19,
@@ -15,12 +15,12 @@
       "reviewsCount": 4669,
       "soldCount": 15636,
       "isSale": true,
-      "description": "Цифровой планшет XP-Pen Deco 01 V3. Цвет: DECO01 V3 • Доставка: KZ",
+      "description": "XP-Pen Deco 01 V3 digital tablet. Color: DECO01 V3 • Delivery: KZ",
       "specs": [
         "XP-Pen",
-        "Китай",
-        "5080 линий/дюйм",
-        "Евротест (CE), Ростест (EAC), FCC, micro-edge",
+        "China",
+        "5080 lines/inch",
+        "CE, EAC, FCC, micro-edge",
         "10\" x 6\""
       ],
       "featured": 4
@@ -28,7 +28,7 @@
     {
       "id": "2",
       "title": "XPpen Deco 01 V3",
-      "subtitle": "графический планшет",
+      "subtitle": "graphics tablet",
       "brand": "XP-Pen",
       "category": "tablets",
       "price": 31990.0,
@@ -38,11 +38,11 @@
       "reviewsCount": 1120,
       "soldCount": 8402,
       "isSale": true,
-      "description": "8 программируемых клавиш, перо с батареей не требуется. 8192 уровня нажатия.",
+      "description": "8 programmable keys, battery-free pen. 8192 pressure levels.",
       "specs": [
         "XP-Pen",
-        "Китай",
-        "8192 уровня нажатия",
+        "China",
+        "8192 pressure levels",
         "10\" x 6.25\"",
         "8 shortcut keys"
       ],
@@ -51,7 +51,7 @@
     {
       "id": "3",
       "title": "XP-Pen Deco 640",
-      "subtitle": "компактный планшет для начинающих",
+      "subtitle": "compact tablet for beginners",
       "brand": "XP-Pen",
       "category": "tablets",
       "price": 19990.0,
@@ -59,11 +59,11 @@
       "rating": 4.6,
       "reviewsCount": 640,
       "soldCount": 3210,
-      "description": "Лёгкий планшет 6.5 x 4 дюйма. Идеален для заметок и скетчей в дороге.",
+      "description": "Light 6.5 x 4 inch tablet. Ideal for notes and sketches on the go.",
       "specs": [
         "XP-Pen",
-        "Китай",
-        "8192 уровня нажатия",
+        "China",
+        "8192 pressure levels",
         "6.5\" x 4\"",
         "USB-C"
       ]
@@ -71,7 +71,7 @@
     {
       "id": "4",
       "title": "XP-Pen Stylus PN01",
-      "subtitle": "перо с поддержкой наклона",
+      "subtitle": "pen with tilt support",
       "brand": "XP-Pen",
       "category": "stylus",
       "price": 4990.0,
@@ -79,20 +79,20 @@
       "rating": 4.9,
       "reviewsCount": 214,
       "soldCount": 1930,
-      "description": "Беспроводной стилус с 8192 уровнями чувствительности к нажатию.",
+      "description": "Wireless stylus with 8192 pressure sensitivity levels.",
       "specs": [
         "XP-Pen",
-        "Китай",
-        "8192 уровня",
-        "Наклон 60°",
-        "Без батареи"
+        "China",
+        "8192 levels",
+        "60° tilt",
+        "Battery-free"
       ],
       "featured": 3
     },
     {
       "id": "5",
-      "title": "Набор нибсов XP-Pen",
-      "subtitle": "10 сменных наконечников",
+      "title": "XP-Pen nib set",
+      "subtitle": "10 replacement nibs",
       "brand": "XP-Pen",
       "category": "nibs",
       "price": 1990.0,
@@ -100,18 +100,18 @@
       "rating": 4.7,
       "reviewsCount": 98,
       "soldCount": 2310,
-      "description": "Оригинальные наконечники для перьев XP-Pen. В комплекте съёмник.",
+      "description": "Original nibs for XP-Pen pens. Nib remover included.",
       "specs": [
         "XP-Pen",
-        "10 штук",
-        "Съёмник в комплекте"
+        "10 pieces",
+        "Remover included"
       ],
       "featured": 5
     },
     {
       "id": "6",
-      "title": "Держатель для пера",
-      "subtitle": "настольная подставка",
+      "title": "Pen holder",
+      "subtitle": "desk stand",
       "brand": "XP-Pen",
       "category": "accessories",
       "price": 3490.0,
@@ -119,17 +119,17 @@
       "rating": 4.4,
       "reviewsCount": 76,
       "soldCount": 540,
-      "description": "Металлический держатель, совместим со всеми перьями XP-Pen.",
+      "description": "Metal holder compatible with all XP-Pen pens.",
       "specs": [
         "XP-Pen",
-        "Металл",
-        "Нескользящее основание"
+        "Metal",
+        "Non-slip base"
       ]
     },
     {
       "id": "7",
-      "title": "Кабель USB-C XP-Pen ACK05",
-      "subtitle": "1.8 м, экранированный",
+      "title": "XP-Pen ACK05 USB-C cable",
+      "subtitle": "1.8 m, shielded",
       "brand": "XP-Pen",
       "category": "accessories",
       "price": 2990.0,
@@ -139,17 +139,17 @@
       "reviewsCount": 51,
       "soldCount": 780,
       "isSale": true,
-      "description": "Оригинальный кабель для подключения планшетов Deco и Artist.",
+      "description": "Original cable for connecting Deco and Artist tablets.",
       "specs": [
         "XP-Pen",
-        "1.8 м",
+        "1.8 m",
         "USB-C"
       ]
     },
     {
       "id": "8",
-      "title": "Стилус XP-Pen P05R",
-      "subtitle": "для Artist Pro",
+      "title": "XP-Pen P05R stylus",
+      "subtitle": "for Artist Pro",
       "brand": "XP-Pen",
       "category": "stylus",
       "price": 6990.0,
@@ -157,18 +157,18 @@
       "rating": 4.7,
       "reviewsCount": 132,
       "soldCount": 990,
-      "description": "Перо с ластиком на обратной стороне и 8192 уровнями нажатия.",
+      "description": "Pen with an eraser on the back and 8192 pressure levels.",
       "specs": [
         "XP-Pen",
-        "8192 уровня",
-        "Ластик",
-        "Наклон 60°"
+        "8192 levels",
+        "Eraser",
+        "60° tilt"
       ]
     },
     {
       "id": "9",
       "title": "XP-Pen Deco Pro MW",
-      "subtitle": "планшет для профессионалов",
+      "subtitle": "tablet for professionals",
       "brand": "XP-Pen",
       "category": "tablets",
       "price": 74990.0,
@@ -178,20 +178,20 @@
       "reviewsCount": 312,
       "soldCount": 421,
       "isSale": true,
-      "description": "Большая рабочая область, механическое колесо и Bluetooth 5.0.",
+      "description": "Large work area, mechanical wheel and Bluetooth 5.0.",
       "specs": [
         "XP-Pen",
         "11\" x 6\"",
         "Bluetooth 5.0",
-        "8192 уровня",
-        "Механическое колесо"
+        "8192 levels",
+        "Mechanical wheel"
       ],
       "featured": 2
     },
     {
       "id": "10",
-      "title": "Защитная плёнка Deco",
-      "subtitle": "матовая, антибликовая",
+      "title": "Deco screen protector",
+      "subtitle": "matte, anti-glare",
       "brand": "XP-Pen",
       "category": "accessories",
       "price": 2490.0,
@@ -199,11 +199,11 @@
       "rating": 4.2,
       "reviewsCount": 44,
       "soldCount": 610,
-      "description": "Защищает рабочую поверхность планшета и снижает блики.",
+      "description": "Protects the tablet work surface and reduces glare.",
       "specs": [
         "XP-Pen",
-        "Матовая",
-        "Антибликовая"
+        "Matte",
+        "Anti-glare"
       ]
     }
   ],
@@ -212,8 +212,8 @@
       "id": "r1",
       "author": "Maria dana",
       "rating": 5,
-      "date": "3 марта 2022, 19:37",
-      "text": "шикарный дизайн и работает на все 100%, так же инструкция, на русском языке, так же упаковка была не убита в хлам что только повышает доверие к продавцу",
+      "date": "March 3, 2022, 19:37",
+      "text": "Gorgeous design and works perfectly. The manual is included and the packaging arrived in great shape, which only raises trust in the seller.",
       "avatar": "avatar_maria",
       "photos": [
         "p_tablet",
@@ -225,8 +225,8 @@
       "id": "r2",
       "author": "Maria dana",
       "rating": 5,
-      "date": "3 марта 2022, 19:37",
-      "text": "Планшет пришёл быстро, всё работает. Перо лёгкое, поверхность приятная на ощупь. Рекомендую!",
+      "date": "March 3, 2022, 19:37",
+      "text": "The tablet arrived quickly and everything works. The pen is light and the surface feels nice. Highly recommend!",
       "avatar": "avatar_maria",
       "photos": [
         "p_tablet",
@@ -237,8 +237,8 @@
       "id": "r3",
       "author": "Maria dana",
       "rating": 4,
-      "date": "3 марта 2022, 19:37",
-      "text": "Отличный выбор за свои деньги. Единственное — хотелось бы кабель подлиннее в комплекте.",
+      "date": "March 3, 2022, 19:37",
+      "text": "Great value for the money. The only thing I would change is a longer cable in the box.",
       "avatar": "avatar_maria",
       "photos": [
         "p_box",
