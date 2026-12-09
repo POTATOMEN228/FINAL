@@ -1,0 +1,574 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/router/routes.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text_styles.dart';
+import '../../core/utils/formatters.dart';
+import '../../models/cart_item.dart';
+import '../../models/order.dart';
+import '../../providers/cart_provider.dart';
+import '../../providers/orders_provider.dart';
+import '../../providers/profile_provider.dart';
+import '../../widgets/gz_app_bar.dart';
+import '../../widgets/state_views.dart';
+
+class CheckoutScreen extends StatefulWidget {
+  const CheckoutScreen({super.key});
+
+  @override
+  State<CheckoutScreen> createState() => _CheckoutScreenState();
+}
+
+class _CheckoutScreenState extends State<CheckoutScreen> {
+  bool _agreed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final CartProvider cart = context.watch<CartProvider>();
+    final ProfileProvider profile = context.watch<ProfileProvider>();
+    final List<CartItem> items = cart.selectedItems;
+
+    return Scaffold(
+      appBar: const GzAppBar(showCart: false),
+      body: items.isEmpty
+          ? EmptyView(
+              icon: Icons.receipt_long_outlined,
+              title: 'Нет товаров для оформления',
+              message: 'Выберите хотя бы один товар в корзине.',
+              actionLabel: 'В корзину',
+              onAction: () => context.go(Routes.cart),
+            )
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+              children: <Widget>[
+                Text(
+                  'Оформление заказа',
+                  style: AppTextStyles.body.copyWith(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w500,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                _RecipientCard(profile: profile),
+                const SizedBox(height: 18),
+                _DeliveryCard(items: items),
+                const SizedBox(height: 18),
+                _TotalCard(
+                  items: items,
+                  total: cart.selectedTotal,
+                  agreed: _agreed,
+                  onAgreed: (bool value) => setState(() => _agreed = value),
+                ),
+                const SizedBox(height: 22),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: _BigButton(
+                        label: 'Отмена',
+                        color: AppColors.accentRed,
+                        onTap: () => context.pop(),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      flex: 2,
+                      child: _BigButton(
+                        label: 'Оформить заказ',
+                        color: AppColors.accentGreen,
+                        onTap: () => _placeOrder(context, items, cart, profile),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+    );
+  }
+
+  Future<void> _placeOrder(
+    BuildContext context,
+    List<CartItem> items,
+    CartProvider cart,
+    ProfileProvider profile,
+  ) async {
+    if (!_agreed) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Подтвердите согласие на обработку данных'),
+          ),
+        );
+      return;
+    }
+
+    final String orderNumber =
+        '${4100000 + DateTime.now().millisecondsSinceEpoch % 899999}';
+    final Order order = Order(
+      id: orderNumber,
+      items: List<CartItem>.from(items),
+      total: cart.selectedTotal,
+      createdAt: DateTime.now(),
+      recipient: profile.profile.name,
+      address: profile.profile.address,
+    );
+
+    context.read<OrdersProvider>().add(order);
+    cart.removeSelected();
+    if (!context.mounted) {
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) => _SuccessDialog(order: order),
+    );
+    if (!context.mounted) {
+      return;
+    }
+    context.go(Routes.home);
+  }
+}
+
+class _RecipientCard extends StatelessWidget {
+  const _RecipientCard({required this.profile});
+
+  final ProfileProvider profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Text('Получатель', style: AppTextStyles.h2(context)),
+              const Spacer(),
+              TextButton(
+                onPressed: () => _showInfo(context, 'Получатель'),
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(0, 24),
+                ),
+                child: Text(
+                  'Изменить получателя',
+                  style: AppTextStyles.caption.copyWith(
+                    fontSize: 11,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Text(
+            '${profile.profile.name}, ${profile.profile.phone}',
+            style: AppTextStyles.body.copyWith(fontSize: 13),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  profile.profile.address,
+                  style: AppTextStyles.body.copyWith(fontSize: 13),
+                ),
+              ),
+              TextButton(
+                onPressed: () => _showInfo(context, 'Адрес доставки'),
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(0, 24),
+                ),
+                child: Text(
+                  'Изменить Адрес',
+                  style: AppTextStyles.caption.copyWith(
+                    fontSize: 11,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showInfo(BuildContext context, String title) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('$title можно изменить в профиле'),
+          action: SnackBarAction(
+            label: 'Профиль',
+            onPressed: () => context.push(Routes.profile),
+          ),
+        ),
+      );
+  }
+}
+
+class _DeliveryCard extends StatefulWidget {
+  const _DeliveryCard({required this.items});
+
+  final List<CartItem> items;
+
+  @override
+  State<_DeliveryCard> createState() => _DeliveryCardState();
+}
+
+class _DeliveryCardState extends State<_DeliveryCard> {
+  String _delivery = 'Курьером';
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final CartItem first = widget.items.first;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: theme.colorScheme.outline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text('Доставка', style: AppTextStyles.h2(context)),
+          const SizedBox(height: 8),
+          Text(
+            'тип доставки',
+            style: AppTextStyles.body.copyWith(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Container(
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: _delivery,
+                isExpanded: true,
+                isDense: true,
+                icon: const Icon(Icons.expand_more_rounded, size: 20),
+                style: AppTextStyles.body.copyWith(fontSize: 13),
+                items: const <DropdownMenuItem<String>>[
+                  DropdownMenuItem<String>(
+                    value: 'Курьером',
+                    child: Text('Курьером — 0 ₸'),
+                  ),
+                  DropdownMenuItem<String>(
+                    value: 'Самовывоз',
+                    child: Text('Самовывоз — 0 ₸'),
+                  ),
+                ],
+                onChanged: (String? value) {
+                  if (value != null) {
+                    setState(() => _delivery = value);
+                  }
+                },
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Divider(height: 1),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              CircleAvatar(
+                radius: 16,
+                backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                child: Icon(
+                  Icons.location_on_outlined,
+                  size: 18,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Almaty-Almaty, 050011,\nChehov koshesi 20A',
+                  style: AppTextStyles.body.copyWith(fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Container(
+                width: 96,
+                height: 84,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: theme.colorScheme.outline),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Image.asset(
+                  'assets/images/${first.product.image}.png',
+                  fit: BoxFit.cover,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      formatTenge(first.product.price),
+                      style: AppTextStyles.price.copyWith(fontSize: 22),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      first.product.subtitle.isEmpty
+                          ? first.product.category.label
+                          : first.product.subtitle,
+                      style: AppTextStyles.body.copyWith(fontSize: 13),
+                    ),
+                    Text(
+                      'Цвет: ${first.product.brand} • Доставка : KZ',
+                      style: AppTextStyles.caption.copyWith(fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TotalCard extends StatelessWidget {
+  const _TotalCard({
+    required this.items,
+    required this.total,
+    required this.agreed,
+    required this.onAgreed,
+  });
+
+  final List<CartItem> items;
+  final double total;
+  final bool agreed;
+  final ValueChanged<bool> onAgreed;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text('Итого', style: AppTextStyles.h2(context)),
+              const Spacer(),
+              Text(
+                formatTenge(total),
+                style: AppTextStyles.price.copyWith(fontSize: 24),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ...items.map(
+            (CartItem item) => Text(
+              '${item.product.title} × ${item.quantity}',
+              style: AppTextStyles.caption.copyWith(fontSize: 11),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Нажимая «Оформить заказ», вы принимаете условия '
+            'пользовательских соглашений и даёте согласие на обработку '
+            'персональных данных и политике конфиденциальности.',
+            style: AppTextStyles.caption.copyWith(fontSize: 9.5, height: 1.35),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: <Widget>[
+              Material(
+                color: AppColors.accentGreen,
+                borderRadius: BorderRadius.circular(20),
+                child: InkWell(
+                  onTap: () => onAgreed(!agreed),
+                  borderRadius: BorderRadius.circular(20),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
+                    ),
+                    child: Text(
+                      'согласен(на)',
+                      style: AppTextStyles.body.copyWith(
+                        fontSize: 12,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              GestureDetector(
+                onTap: () => onAgreed(!agreed),
+                child: Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: agreed
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 18,
+                          color: AppColors.primary,
+                        )
+                      : null,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BigButton extends StatelessWidget {
+  const _BigButton({
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: color,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: SizedBox(
+          height: 46,
+          child: Center(
+            child: Text(
+              label,
+              style: AppTextStyles.button.copyWith(
+                fontSize: 13,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SuccessDialog extends StatelessWidget {
+  const _SuccessDialog({required this.order});
+
+  final Order order;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+      backgroundColor: theme.colorScheme.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Align(
+              alignment: Alignment.centerRight,
+              child: IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.close_rounded),
+                visualDensity: VisualDensity.compact,
+              ),
+            ),
+            Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                color: AppColors.accentGreen.withValues(alpha: 0.16),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.inventory_2_rounded,
+                size: 46,
+                color: AppColors.accentGreen,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              'Заказ успешно оформлен',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.h1(context).copyWith(fontSize: 19),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Ваш заказ успешно оформлен. Мы свяжемся с вами в ближайшее '
+              'время. Номер вашего заказа ${order.id}',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.body.copyWith(
+                fontSize: 12.5,
+                height: 1.45,
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () => Navigator.of(context).pop(),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primarySoft,
+                  foregroundColor: AppColors.textPrimary,
+                  minimumSize: const Size(0, 46),
+                ),
+                child: const Text('Вернуться в магазин'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
