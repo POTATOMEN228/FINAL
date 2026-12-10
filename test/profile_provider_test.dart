@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:gz_store/models/user_profile.dart';
 import 'package:gz_store/providers/profile_provider.dart';
 import 'package:gz_store/services/local_storage.dart';
 import 'package:gz_store/services/secure_storage_service.dart';
@@ -84,5 +85,47 @@ void main() {
       expect(storage.token, isNull);
       expect(LocalStorage.isGuest, isFalse);
     });
+
+    test('signing back in keeps the name chosen at sign-up', () async {
+      final _FakeSecureStorage storage = _FakeSecureStorage();
+      final ProfileProvider profile = ProfileProvider(
+        secureStorage: storage,
+        initialStatus: AuthStatus.signedOut,
+      );
+      await profile.signUp(email: 'jane@example.com', name: 'Jane Doe');
+      await profile.signOut();
+
+      await profile.signIn(email: 'jane@example.com', name: '');
+
+      expect(profile.status, AuthStatus.signedIn);
+      expect(profile.profile.name, 'Jane Doe');
+    });
+
+    test(
+      'sign up starts with the default avatar and no inherited data',
+      () async {
+        final _FakeSecureStorage storage = _FakeSecureStorage();
+        final ProfileProvider profile = ProfileProvider(
+          secureStorage: storage,
+          initialStatus: AuthStatus.signedOut,
+          initial: const UserProfile(
+            name: 'Previous',
+            address: 'Old address',
+            avatarPath: '/tmp/old.png',
+            ordersCount: 4,
+            reviewsCount: 2,
+          ),
+        );
+
+        await profile.signUp(email: 'new@example.com', name: 'New Artist');
+
+        expect(profile.profile.name, 'New Artist');
+        expect(profile.profile.avatar, UserProfile.defaultAvatar);
+        expect(profile.profile.avatarPath, isEmpty);
+        expect(profile.profile.address, isEmpty);
+        expect(profile.profile.ordersCount, 0);
+        expect(profile.profile.reviewsCount, 0);
+      },
+    );
   });
 }

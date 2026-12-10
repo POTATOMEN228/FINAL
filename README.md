@@ -24,11 +24,12 @@ profile → reviews.
 | Global state | `provider` + `ChangeNotifier`: `ProductsProvider`, `CartProvider`, `FavoritesProvider`, `OrdersProvider`, `ProfileProvider`, `ThemeProvider` |
 | Multi-screen sync | Adding to the cart on the product page updates the cart badge in the app bar, the drawer counter and the checkout total instantly |
 | Consumption syntax | `context.watch` in `build`, `context.read` inside callbacks and `initState` post-frame callbacks |
-| Authentication | Launch gate with **Sign In / Sign Up / Continue as Guest**; guests browse everything, while Buy now, Place order and `/checkout` open the sign-in sheet first; the encrypted session survives restarts until Sign Out in Profile |
+| Authentication | Launch gate with **Sign In / Sign Up / Continue as Guest**; sign-up asks for a full name, starts with an empty cart, wishlist and order history, and the profile keeps that name on later sign-ins; guests browse everything, while Buy now, Place order and `/checkout` open the sign-in sheet first; the encrypted session survives restarts until Sign Out in Profile |
+| Profile photo | Every new account starts with the bundled default avatar; the pen badge opens the system photo picker, shows the chosen image in the circular avatar and persists it with the profile |
 | Language | Every label, message, price, date and catalog field is English |
 | Networking | `dio` → HTTPS JSON catalog; `Product.fromJson` with `(json['price'] as num).toDouble()` |
 | Three UI states | Spinner → feed → error with a Retry button (plus empty state and cached-data banner) |
-| Persistence | Theme preloaded before `runApp`, cart / wishlist / orders / profile saved as JSON in `shared_preferences`, guest choice remembered, catalog response cached for offline launches |
+| Persistence | Theme preloaded before `runApp`, cart / wishlist / orders / profile (including the chosen avatar) saved as JSON in `shared_preferences`, guest choice remembered, catalog response cached for offline launches |
 | Bonus | `flutter_secure_storage` session token, `gz://product/:id` deep link, debounced live search (350 ms), custom icon + splash |
 
 ## Project structure
@@ -85,6 +86,7 @@ gate before the router lets the rest of the app through:
 
 <p align="center">
   <img src="docs/screens/auth.png" width="220" alt="Welcome: Sign In, Sign Up, Continue as Guest" />
+  <img src="docs/screens/auth_sign_up.png" width="220" alt="Sign up form with a full name field" />
   <img src="docs/screens/auth_sign_in.png" width="220" alt="Sign in form" />
   <img src="docs/screens/auth_guest_guard.png" width="220" alt="Guest checkout guard" />
   <img src="docs/screens/auth_after_signin_checkout.png" width="220" alt="Checkout after signing in" />
@@ -100,6 +102,15 @@ main() ──read token──▶ AuthStatus
 - **Sign In / Sign Up** validate the form locally and write a demo token to
   `flutter_secure_storage` (Android Keystore / iOS Keychain). The status is resolved
   before `runApp()`, so a returning shopper never sees the gate flash.
+- **Sign Up** collects a full name, resets the local account to the bundled default
+  avatar and clears the cart, wishlist and purchase history, so a new account never
+  inherits another shopper's data. An in-progress checkout keeps only the items the
+  guest just chose.
+- **Profile** shows the name chosen at sign-up. Signing out and back in with the same
+  email keeps that name instead of replacing it with the email local part.
+- **Profile photo:** the pen badge next to the avatar opens the Android photo picker /
+  iOS photo library, copies the chosen image into the app documents directory and
+  stores its path in the saved profile.
 - **Continue as Guest** is persisted in `shared_preferences`; guests can browse,
   search, filter, favourite and fill the cart freely.
 - **Buy now**, **Place order** and a direct `/checkout` link call `ensureSignedIn()`:

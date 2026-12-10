@@ -23,6 +23,14 @@ class OrdersProvider extends ChangeNotifier {
     _persist();
   }
 
+  /// Used when a brand-new account is created, so purchase history starts
+  /// empty instead of showing orders from the previous local account.
+  void clear() {
+    _orders.clear();
+    notifyListeners();
+    _persist();
+  }
+
   void _persist() {
     LocalStorage.write(
       LocalStorage.ordersKey,
@@ -40,12 +48,10 @@ class OrdersProvider extends ChangeNotifier {
       _orders
         ..clear()
         ..addAll(
-          decoded
-              .whereType<Map<dynamic, dynamic>>()
-              .map(
-                (Map<dynamic, dynamic> e) =>
-                    Order.fromJson(Map<String, dynamic>.from(e)),
-              ),
+          decoded.whereType<Map<dynamic, dynamic>>().map(
+            (Map<dynamic, dynamic> e) =>
+                Order.fromJson(Map<String, dynamic>.from(e)),
+          ),
         );
     } on Object catch (error) {
       debugPrint('Orders restore failed: $error');

@@ -5,6 +5,9 @@ import 'package:provider/provider.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../providers/cart_provider.dart';
+import '../../providers/favorites_provider.dart';
+import '../../providers/orders_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../widgets/gz_logo.dart';
 
@@ -83,18 +86,23 @@ class _AuthScreenState extends State<AuthScreen> {
 
     try {
       if (_isSignUp) {
+        // A new account starts clean. When sign-up is part of an active
+        // checkout, keep the items the guest already chose.
+        context.read<FavoritesProvider>().clear();
+        context.read<OrdersProvider>().clear();
+        if (widget.nextLocation != Routes.checkout) {
+          context.read<CartProvider>().clear();
+        }
         await profile.signUp(email: email, name: name);
       } else {
-        await profile.signIn(email: email, name: name);
+        await profile.signIn(email: email, name: '');
       }
       _finishAuth();
     } on Object catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(content: Text('Could not sign in: $error')),
-          );
+          ..showSnackBar(SnackBar(content: Text('Could not sign in: $error')));
       }
     } finally {
       if (mounted) {
@@ -349,9 +357,7 @@ class _WelcomeView extends StatelessWidget {
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
           child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: constraints.maxHeight - 44,
-            ),
+            constraints: BoxConstraints(minHeight: constraints.maxHeight - 44),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[

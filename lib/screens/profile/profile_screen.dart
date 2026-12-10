@@ -1,5 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/router/routes.dart';
@@ -72,9 +76,8 @@ class ProfileScreen extends StatelessWidget {
               icon: Icons.login_rounded,
               label: 'Sign in or create account',
               subtitle: 'Unlock checkout and order history',
-              onTap: () => context.push(
-                Routes.signInWith(next: Routes.profile),
-              ),
+              onTap: () =>
+                  context.push(Routes.signInWith(next: Routes.profile)),
             ),
           _SignOutRow(profile: profile),
           const SizedBox(height: 8),
@@ -95,9 +98,7 @@ class ProfileScreen extends StatelessWidget {
                   Icon(
                     Icons.inventory_2_outlined,
                     size: 92,
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurfaceVariant
+                    color: Theme.of(context).colorScheme.onSurfaceVariant
                         .withValues(alpha: 0.55),
                   ),
                   const SizedBox(height: 10),
@@ -210,30 +211,30 @@ class _AvatarHeader extends StatelessWidget {
                 color: Theme.of(context).colorScheme.surface,
               ),
               clipBehavior: Clip.antiAlias,
-              child: Image.asset(
-                'assets/images/${profile.profile.avatar}.png',
-                fit: BoxFit.cover,
-              ),
+              child: _avatarImage(),
             ),
             Positioned(
               right: 0,
               bottom: 0,
-              child: GestureDetector(
-                onTap: () => _rename(context, profile),
-                child: Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surface,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.outline,
+              child: Tooltip(
+                message: 'Change profile photo',
+                child: GestureDetector(
+                  onTap: () => _pickAvatar(context, profile),
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outline,
+                      ),
                     ),
-                  ),
-                  child: const Icon(
-                    Icons.edit_outlined,
-                    size: 17,
-                    color: AppColors.primary,
+                    child: const Icon(
+                      Icons.edit_outlined,
+                      size: 17,
+                      color: AppColors.primary,
+                    ),
                   ),
                 ),
               ),
@@ -249,17 +250,12 @@ class _AvatarHeader extends StatelessWidget {
               : 'Guest',
           style: AppTextStyles.h1(context).copyWith(fontSize: 24),
         ),
-        if (profile.profile.email.isNotEmpty)
-          Text(
-            profile.profile.email,
-            style: AppTextStyles.caption.copyWith(fontSize: 13),
-          )
-        else
+        if (!profile.isSignedIn)
           Text(
             'Browsing as a guest · sign in to buy',
             style: AppTextStyles.caption.copyWith(fontSize: 13),
-          ),
-        if (profile.profile.phone.isNotEmpty)
+          )
+        else if (profile.profile.phone.isNotEmpty)
           Text(
             profile.profile.phone,
             style: AppTextStyles.caption.copyWith(fontSize: 13),
@@ -268,30 +264,89 @@ class _AvatarHeader extends StatelessWidget {
     );
   }
 
-  Future<void> _rename(BuildContext context, ProfileProvider profile) async {
-    final TextEditingController controller = TextEditingController(
-      text: profile.profile.name,
-    );
-    final String? value = await showDialog<String>(
-      context: context,
-      builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('Name'),
-        content: TextField(controller: controller, autofocus: true),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-    if (value != null && value.trim().isNotEmpty) {
-      await profile.updateProfile(profile.profile.copyWith(name: value.trim()));
+  Widget _avatarImage() {
+    final String path = profile.profile.avatarPath;
+    if (path.isNotEmpty && File(path).existsSync()) {
+      return Image.file(
+        File(path),
+        fit: BoxFit.cover,
+        errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
+            _assetAvatar(),
+      );
     }
+    return _assetAvatar();
+  }
+
+  Widget _assetAvatar() => Image.asset(
+    'assets/images/${profile.profile.avatar}.png',
+    fit: BoxFit.cover,
+  );
+
+  Future<void> _pickAvatar(
+    BuildContext context,
+    ProfileProvider profile,
+  ) async {
+    if (!profile.isSignedIn) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Sign in to change your profile photo')),
+        );
+      return;
+    }
+
+    try {
+      final XFile? picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1200,
+        maxHeight: 1200,
+        imageQuality: 88,
+      );
+      if (picked == null || !context.mounted) {
+        return;
+      }
+
+      final Directory directory = await getApplicationDocumentsDirectory();
+      final String extension = _imageExtension(picked.name);
+      final File saved = await File(picked.path).copy(
+        '${directory.path}${Platform.pathSeparator}'
+        'gz_avatar_${DateTime.now().millisecondsSinceEpoch}$extension',
+      );
+      final String previous = profile.profile.avatarPath;
+      await profile.updateProfile(
+        profile.profile.copyWith(avatarPath: saved.path),
+      );
+      if (previous.isNotEmpty && previous != saved.path) {
+        try {
+          await File(previous).delete();
+        } on Object catch (_) {
+          // A stale avatar file is harmless if it cannot be removed.
+        }
+      }
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text('Profile photo updated')),
+          );
+      }
+    } on Object catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(content: Text('Could not update photo: $error')),
+          );
+      }
+    }
+  }
+
+  String _imageExtension(String name) {
+    final int dot = name.lastIndexOf('.');
+    final String extension = dot >= 0 ? name.substring(dot).toLowerCase() : '';
+    return RegExp(r'^\.(png|jpe?g|webp)$').hasMatch(extension)
+        ? extension
+        : '.jpg';
   }
 }
 

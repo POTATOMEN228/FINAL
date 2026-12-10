@@ -22,9 +22,9 @@ class ProfileProvider extends ChangeNotifier {
     SecureStorageService? secureStorage,
     UserProfile? initial,
     AuthStatus initialStatus = AuthStatus.unknown,
-  })  : _secureStorage = secureStorage ?? SecureStorageService(),
-        _profile = initial ?? _restoreProfile() ?? const UserProfile(),
-        _status = initialStatus;
+  }) : _secureStorage = secureStorage ?? SecureStorageService(),
+       _profile = initial ?? _restoreProfile() ?? const UserProfile(),
+       _status = initialStatus;
 
   final SecureStorageService _secureStorage;
   UserProfile _profile;
@@ -64,30 +64,51 @@ class ProfileProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> signIn({
-    required String email,
-    required String name,
-  }) async {
+  Future<void> signIn({required String email, required String name}) async {
     await _secureStorage.saveSession(
       'gz_${DateTime.now().millisecondsSinceEpoch}',
     );
     await LocalStorage.setGuest(false);
     _status = AuthStatus.signedIn;
+
+    final String normalizedEmail = email.trim();
+    final String maskedEmail = _maskEmail(normalizedEmail);
+    final String typedName = name.trim();
+    // Signing back in with the same address keeps the name the shopper chose
+    // at sign-up instead of replacing it with the email local part.
+    final bool sameAccount =
+        _profile.email == maskedEmail && _profile.name.isNotEmpty;
     _profile = _profile.copyWith(
-      name: name.trim().isEmpty ? _nameFromEmail(email) : name.trim(),
-      email: _maskEmail(email.trim()),
+      name: typedName.isNotEmpty
+          ? typedName
+          : sameAccount
+          ? _profile.name
+          : _nameFromEmail(normalizedEmail),
+      email: maskedEmail,
     );
     notifyListeners();
     await _persist();
   }
 
-  /// Sign up collects the same fields as sign in; the demo backend has no
-  /// separate account store, so both paths share one implementation.
-  Future<void> signUp({
-    required String email,
-    required String name,
-  }) =>
-      signIn(email: email, name: name);
+  /// Creates a clean local account: the display name from the form, the
+  /// bundled default avatar and no inherited address/history. Cart, wishlist
+  /// and orders are cleared by the caller.
+  Future<void> signUp({required String email, required String name}) async {
+    await _secureStorage.saveSession(
+      'gz_${DateTime.now().millisecondsSinceEpoch}',
+    );
+    await LocalStorage.setGuest(false);
+    _status = AuthStatus.signedIn;
+
+    final String normalizedEmail = email.trim();
+    final String typedName = name.trim();
+    _profile = UserProfile(
+      name: typedName.isEmpty ? _nameFromEmail(normalizedEmail) : typedName,
+      email: _maskEmail(normalizedEmail),
+    );
+    notifyListeners();
+    await _persist();
+  }
 
   /// Clears the encrypted token and the guest flag. The router listens to
   /// this provider and returns to the welcome screen immediately.
@@ -135,8 +156,10 @@ class ProfileProvider extends ChangeNotifier {
         .join(' ');
   }
 
-  Future<void> _persist() =>
-      LocalStorage.write(LocalStorage.profileKey, jsonEncode(_profile.toJson()));
+  Future<void> _persist() => LocalStorage.write(
+    LocalStorage.profileKey,
+    jsonEncode(_profile.toJson()),
+  );
 
   static UserProfile? _restoreProfile() {
     final String? raw = LocalStorage.read(LocalStorage.profileKey);

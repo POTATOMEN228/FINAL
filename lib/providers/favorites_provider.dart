@@ -36,6 +36,14 @@ class FavoritesProvider extends ChangeNotifier {
     return added;
   }
 
+  /// Used when a brand-new account is created, so no wishlist leaks into it.
+  void clear() {
+    _ids.clear();
+    _products.clear();
+    notifyListeners();
+    _persist();
+  }
+
   void _persist() {
     LocalStorage.write(
       LocalStorage.favoritesKey,
