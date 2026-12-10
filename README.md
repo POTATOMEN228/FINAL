@@ -18,15 +18,17 @@ profile → reviews.
 
 | Area | Implementation |
 | --- | --- |
-| 3+ connected screens | `go_router` with 12 routes: home, catalog, search, product, gallery, cart, checkout, profile, favorites, orders, settings, reviews |
+| 3+ connected screens | `go_router` with 14 routes: welcome, sign in, home, catalog, search, product, gallery, cart, checkout, profile, favorites, orders, settings, reviews |
 | Responsive layout | `ListView`/`Expanded`/`Flexible` throughout; content reflows on narrow phones instead of overflowing |
 | Motion | `PageView` hero carousel, `Hero` transition product card → product page, pull-to-refresh on home and catalog |
 | Global state | `provider` + `ChangeNotifier`: `ProductsProvider`, `CartProvider`, `FavoritesProvider`, `OrdersProvider`, `ProfileProvider`, `ThemeProvider` |
 | Multi-screen sync | Adding to the cart on the product page updates the cart badge in the app bar, the drawer counter and the checkout total instantly |
 | Consumption syntax | `context.watch` in `build`, `context.read` inside callbacks and `initState` post-frame callbacks |
+| Authentication | Launch gate with **Sign In / Sign Up / Continue as Guest**; guests browse everything, while Buy now, Place order and `/checkout` open the sign-in sheet first; the encrypted session survives restarts until Sign Out in Profile |
+| Language | Every label, message, price, date and catalog field is English |
 | Networking | `dio` → HTTPS JSON catalog; `Product.fromJson` with `(json['price'] as num).toDouble()` |
 | Three UI states | Spinner → feed → error with a Retry button (plus empty state and cached-data banner) |
-| Persistence | Theme preloaded before `runApp`, cart / wishlist / orders / profile saved as JSON in `shared_preferences`, catalog response cached for offline launches |
+| Persistence | Theme preloaded before `runApp`, cart / wishlist / orders / profile saved as JSON in `shared_preferences`, guest choice remembered, catalog response cached for offline launches |
 | Bonus | `flutter_secure_storage` session token, `gz://product/:id` deep link, debounced live search (350 ms), custom icon + splash |
 
 ## Project structure
@@ -37,7 +39,7 @@ lib/
 │   ├── config/          # API endpoints (overridable with --dart-define)
 │   ├── router/          # GoRouter + route names + deep-link resolver
 │   ├── theme/           # colours, typography, light/dark ThemeData
-│   └── utils/           # ₸ price / date formatters
+│   └── utils/           # ₸ price / date formatters + auth guard
 ├── models/              # Product, CartItem, Review, Order, UserProfile
 ├── providers/           # ChangeNotifier stores (state management)
 ├── screens/             # one folder per feature screen
@@ -76,6 +78,36 @@ Every store persists itself through `LocalStorage` right after a mutation, so th
 "kill the app and reopen" test passes: the cart, wishlist, orders, profile and theme
 survive a cold start.
 
+## Authentication and guest mode
+
+The first launch — and every launch without an encrypted session — opens the welcome
+gate before the router lets the rest of the app through:
+
+<p align="center">
+  <img src="docs/screens/auth.png" width="220" alt="Welcome: Sign In, Sign Up, Continue as Guest" />
+  <img src="docs/screens/auth_sign_in.png" width="220" alt="Sign in form" />
+  <img src="docs/screens/auth_guest_guard.png" width="220" alt="Guest checkout guard" />
+  <img src="docs/screens/auth_after_signin_checkout.png" width="220" alt="Checkout after signing in" />
+</p>
+
+```
+main() ──read token──▶ AuthStatus
+                         ├── signedIn  ──▶ Home
+                         ├── guest     ──▶ Home (purchases gated)
+                         └── signedOut ──▶ /welcome
+```
+
+- **Sign In / Sign Up** validate the form locally and write a demo token to
+  `flutter_secure_storage` (Android Keystore / iOS Keychain). The status is resolved
+  before `runApp()`, so a returning shopper never sees the gate flash.
+- **Continue as Guest** is persisted in `shared_preferences`; guests can browse,
+  search, filter, favourite and fill the cart freely.
+- **Buy now**, **Place order** and a direct `/checkout` link call `ensureSignedIn()`:
+  the account sheet opens, and the original action continues once the shopper is
+  authenticated.
+- **Sign Out** lives in Profile → confirmation dialog → token and guest flag are
+  cleared and the welcome gate returns immediately.
+
 ## Deep links
 
 Registered in `AndroidManifest.xml`:
@@ -105,4 +137,4 @@ location and pushes the product page.
 | Danger | `#FF5C5C` |
 | Background | `#F9FAFC` |
 | Display font | Urbanist (brand, Latin) |
-| Interface font | Manrope (full Cyrillic) |
+| Interface font | Manrope (English UI) |
