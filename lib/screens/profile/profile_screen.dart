@@ -194,6 +194,10 @@ class ProfileScreen extends StatelessWidget {
 class _AvatarHeader extends StatelessWidget {
   const _AvatarHeader({required this.profile});
 
+  /// Guards against a second tap while the system picker is still open, which
+  /// would throw `PlatformException(already_active, ...)`.
+  static bool _pickingAvatar = false;
+
   final ProfileProvider profile;
 
   @override
@@ -294,6 +298,10 @@ class _AvatarHeader extends StatelessWidget {
         );
       return;
     }
+    if (_pickingAvatar) {
+      return;
+    }
+    _pickingAvatar = true;
 
     try {
       final XFile? picked = await ImagePicker().pickImage(
@@ -306,17 +314,31 @@ class _AvatarHeader extends StatelessWidget {
         return;
       }
 
-      final Directory directory = await getApplicationDocumentsDirectory();
-      final String extension = _imageExtension(picked.name);
-      final File saved = await File(picked.path).copy(
-        '${directory.path}${Platform.pathSeparator}'
-        'gz_avatar_${DateTime.now().millisecondsSinceEpoch}$extension',
-      );
+      // The chosen photo is copied into app storage so it survives cache
+      // clean-ups. If that directory is unavailable (for example a build whose
+      // path_provider plugin did not register), fall back to the picker's own
+      // app-private file instead of failing the whole update.
+      String path = picked.path;
+      final Directory? directory = await _documentsDirectory();
+      if (directory != null) {
+        try {
+          final String extension = _imageExtension(picked.name);
+          final File saved = await File(picked.path).copy(
+            '${directory.path}${Platform.pathSeparator}'
+            'gz_avatar_${DateTime.now().millisecondsSinceEpoch}$extension',
+          );
+          path = saved.path;
+        } on Object catch (error) {
+          debugPrint('Avatar copy failed, using picker file: $error');
+        }
+      }
+
       final String previous = profile.profile.avatarPath;
-      await profile.updateProfile(
-        profile.profile.copyWith(avatarPath: saved.path),
-      );
-      if (previous.isNotEmpty && previous != saved.path) {
+      await profile.updateProfile(profile.profile.copyWith(avatarPath: path));
+      if (directory != null &&
+          previous.isNotEmpty &&
+          previous != path &&
+          previous.startsWith(directory.path)) {
         try {
           await File(previous).delete();
         } on Object catch (_) {
@@ -338,6 +360,17 @@ class _AvatarHeader extends StatelessWidget {
             SnackBar(content: Text('Could not update photo: $error')),
           );
       }
+    } finally {
+      _pickingAvatar = false;
+    }
+  }
+
+  Future<Directory?> _documentsDirectory() async {
+    try {
+      return await getApplicationDocumentsDirectory();
+    } on Object catch (error) {
+      debugPrint('Documents directory unavailable: $error');
+      return null;
     }
   }
 
