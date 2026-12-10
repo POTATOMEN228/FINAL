@@ -11,6 +11,7 @@ import '../../models/product.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/favorites_provider.dart';
 import '../../providers/products_provider.dart';
+import '../../providers/profile_provider.dart';
 import '../../widgets/gz_app_bar.dart';
 import '../../widgets/product_card.dart';
 import '../../widgets/rating_stars.dart';
@@ -512,12 +513,13 @@ class _PriceCard extends StatelessWidget {
                   label: 'Buy now',
                   background: AppColors.accentGreen,
                   onTap: () async {
-                    final bool allowed = await ensureSignedIn(context);
-                    if (!allowed || !context.mounted) {
+                    // Guests may fill the cart; only checkout is gated.
+                    context.read<CartProvider>().add(product);
+                    if (context.read<ProfileProvider>().isSignedIn) {
+                      context.push(Routes.checkout);
                       return;
                     }
-                    context.read<CartProvider>().add(product);
-                    context.push(Routes.checkout);
+                    await ensureSignedIn(context, next: Routes.checkout);
                   },
                 ),
               ),

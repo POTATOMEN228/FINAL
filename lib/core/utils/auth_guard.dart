@@ -13,12 +13,12 @@ enum _AuthChoice { signIn, signUp }
 ///
 /// Guests may browse the whole marketplace, add items to the cart and use
 /// the wishlist. Completing an order needs an account, so this shows the
-/// sign in / sign up choice and returns `true` only when the shopper is
-/// authenticated afterwards.
-Future<bool> ensureSignedIn(BuildContext context, {String? next}) async {
+/// sign in / sign up choice and sends the shopper to [next] (checkout by
+/// default) once the router sees the new session.
+Future<void> ensureSignedIn(BuildContext context, {String? next}) async {
   final ProfileProvider profile = context.read<ProfileProvider>();
   if (profile.isSignedIn) {
-    return true;
+    return;
   }
 
   final _AuthChoice? choice = await showModalBottomSheet<_AuthChoice>(
@@ -95,18 +95,13 @@ Future<bool> ensureSignedIn(BuildContext context, {String? next}) async {
   );
 
   if (choice == null || !context.mounted) {
-    return false;
+    return;
   }
 
   await context.push(
     Routes.signInWith(
       mode: choice == _AuthChoice.signUp ? 'signUp' : 'signIn',
-      next: next,
+      next: next ?? Routes.checkout,
     ),
   );
-
-  if (!context.mounted) {
-    return false;
-  }
-  return context.read<ProfileProvider>().isSignedIn;
 }

@@ -258,7 +258,7 @@ class _DeliveryCardState extends State<_DeliveryCard> {
           Text('Delivery', style: AppTextStyles.h2(context)),
           const SizedBox(height: 8),
           Text(
-            'delivery type',
+            'Delivery type',
             style: AppTextStyles.body.copyWith(
               fontSize: 13,
               fontWeight: FontWeight.w700,
@@ -554,7 +554,7 @@ class _SuccessDialog extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              'Your order has been placed. We will contact you shortly.'
+              'Your order has been placed. We will contact you shortly. '
               'Your order number is ${order.id}',
               textAlign: TextAlign.center,
               style: AppTextStyles.body.copyWith(

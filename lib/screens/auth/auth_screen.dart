@@ -138,18 +138,28 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 220),
-          child: _mode == AuthMode.welcome
-              ? _WelcomeView(
-                  key: const ValueKey<String>('welcome'),
-                  onSignIn: () => _switchMode(AuthMode.signIn),
-                  onSignUp: () => _switchMode(AuthMode.signUp),
-                  onGuest: _continueAsGuest,
-                )
-              : _buildForm(context),
+    return PopScope<void>(
+      // Inside the launch gate, Android back returns to the three options
+      // instead of closing the app; on the pushed `/sign-in` route it pops.
+      canPop: _mode == AuthMode.welcome,
+      onPopInvokedWithResult: (bool didPop, void result) {
+        if (!didPop && _mode != AuthMode.welcome) {
+          setState(() => _mode = AuthMode.welcome);
+        }
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            child: _mode == AuthMode.welcome
+                ? _WelcomeView(
+                    key: const ValueKey<String>('welcome'),
+                    onSignIn: () => _switchMode(AuthMode.signIn),
+                    onSignUp: () => _switchMode(AuthMode.signUp),
+                    onGuest: _continueAsGuest,
+                  )
+                : _buildForm(context),
+          ),
         ),
       ),
     );

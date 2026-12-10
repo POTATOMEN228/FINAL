@@ -9,6 +9,7 @@ import '../../core/utils/auth_guard.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/cart_item.dart';
 import '../../providers/cart_provider.dart';
+import '../../providers/profile_provider.dart';
 import '../../widgets/gz_app_bar.dart';
 import '../../widgets/state_views.dart';
 
@@ -382,11 +383,14 @@ class _CheckoutBar extends StatelessWidget {
               child: FilledButton(
                 onPressed: enabled
                     ? () async {
-                        final bool allowed = await ensureSignedIn(context);
-                        if (!allowed || !context.mounted) {
+                        if (context.read<ProfileProvider>().isSignedIn) {
+                          context.push(Routes.checkout);
                           return;
                         }
-                        context.push(Routes.checkout);
+                        await ensureSignedIn(
+                          context,
+                          next: Routes.checkout,
+                        );
                       }
                     : null,
                 style: FilledButton.styleFrom(
