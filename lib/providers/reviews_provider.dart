@@ -2,13 +2,16 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../data/seed_reviews.dart';
 import '../models/review.dart';
 import '../services/local_storage.dart';
 
-/// Reviews written by shoppers on this device.
+/// Reviews shown across the store.
 ///
-/// There is no seeded content: the list starts empty, grows only when the
-/// signed-in shopper submits a review, and persists as JSON on disk.
+/// Product pages get believable sample reviews from [seedReviews] plus the
+/// reviews written on this device; only the latter are persisted. Reviews
+/// written by the signed-in shopper carry their account key, which is what
+/// Profile → Reviews filters on.
 class ReviewsProvider extends ChangeNotifier {
   ReviewsProvider() {
     _restore();
@@ -16,25 +19,22 @@ class ReviewsProvider extends ChangeNotifier {
 
   final List<Review> _reviews = <Review>[];
 
-  /// Newest first.
+  /// Reviews written on this device, newest first.
   List<Review> get all => List<Review>.unmodifiable(_reviews);
 
-  List<Review> forProduct(String productId) => _reviews
-      .where((Review review) => review.productId == productId)
-      .toList(growable: false);
-
-  List<Review> forProductByUser(String productId, String userKey) {
-    if (userKey.isEmpty) {
-      return const <Review>[];
-    }
-    return _reviews
-        .where(
-          (Review review) =>
-              review.productId == productId && review.userKey == userKey,
-        )
+  /// Everything shown on [productId]: local reviews first, then samples.
+  List<Review> forProduct(String productId) {
+    final List<Review> local = _reviews
+        .where((Review review) => review.productId == productId)
         .toList(growable: false);
+    final List<Review> samples = seedReviews
+        .where((Review review) => review.productId == productId)
+        .toList(growable: false);
+    return <Review>[...local, ...samples];
   }
 
+  /// Only the reviews authored by [userKey], used by Profile → Reviews.
+  /// Sample reviews have an empty key and are never returned here.
   List<Review> byUser(String userKey) {
     if (userKey.isEmpty) {
       return const <Review>[];
@@ -45,18 +45,8 @@ class ReviewsProvider extends ChangeNotifier {
   }
 
   int countForProduct(String productId) =>
-      _reviews.where((Review review) => review.productId == productId).length;
-
-  int countForProductByUser(String productId, String userKey) =>
-      userKey.isEmpty
-          ? 0
-          : _reviews
-                .where(
-                  (Review review) =>
-                      review.productId == productId &&
-                      review.userKey == userKey,
-                )
-                .length;
+      _reviews.where((Review review) => review.productId == productId).length +
+      seedReviews.where((Review review) => review.productId == productId).length;
 
   int countByUser(String userKey) =>
       userKey.isEmpty

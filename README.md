@@ -26,7 +26,7 @@ profile → reviews.
 | Consumption syntax | `context.watch` in `build`, `context.read` inside callbacks and `initState` post-frame callbacks |
 | Authentication | Launch gate with **Sign In / Sign Up / Continue as Guest**; sign-up asks for a full name, starts with an empty cart, wishlist and order history, and the profile keeps that name on later sign-ins; guests browse everything, while Buy now, Place order and `/checkout` open the sign-in sheet first; the encrypted session survives restarts until Sign Out in Profile |
 | Profile photo | Every new account starts with the bundled default avatar; the pen badge opens the system photo picker, shows the chosen image in the circular avatar and persists it with the profile |
-| Reviews | No seeded reviews: shoppers write a review under any product (rating + text), it appears on that product immediately, and Profile → Reviews lists only that account's reviews. Tapping a history entry opens the reviewed product |
+| Reviews | Product pages show believable sample reviews from other shoppers; a signed-in shopper adds their own (rating + text) and it appears immediately. Profile → Reviews lists only that account's reviews, and tapping one opens the product |
 | Language | Every label, message, price, date and catalog field is English |
 | Networking | `dio` → HTTPS JSON catalog; `Product.fromJson` with `(json['price'] as num).toDouble()` |
 | Three UI states | Spinner → feed → error with a Retry button (plus empty state and cached-data banner) |

@@ -78,10 +78,7 @@ class ProductScreen extends StatelessWidget {
 
     final List<String> photos = _photosFor(product);
     final ProfileProvider profile = context.watch<ProfileProvider>();
-    final List<Review> reviews = userReviews.forProductByUser(
-      product.id,
-      profile.profile.email,
-    );
+    final List<Review> reviews = userReviews.forProduct(product.id);
     final bool signedIn = profile.isSignedIn;
     final bool isFavorite = context.select<FavoritesProvider, bool>(
       (FavoritesProvider f) => f.isFavorite(product.id),
@@ -302,10 +299,9 @@ class _ProductReviewsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final ProfileProvider profile = context.watch<ProfileProvider>();
     final List<Review> reviews = context
         .watch<ReviewsProvider>()
-        .forProductByUser(product.id, profile.profile.email);
+        .forProduct(product.id);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),

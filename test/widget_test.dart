@@ -100,9 +100,12 @@ void main() {
   });
 
   group('ReviewsProvider', () {
-    test('starts empty, stores reviews and filters by product and user', () async {
+    test('merges sample reviews into products but not into history', () async {
       final ReviewsProvider reviews = ReviewsProvider();
       expect(reviews.all, isEmpty);
+      expect(reviews.forProduct('1'), hasLength(3));
+      expect(reviews.forProduct('2'), hasLength(2));
+      expect(reviews.byUser('nu***@example.com'), isEmpty);
 
       reviews.add(
         const Review(
@@ -111,17 +114,15 @@ void main() {
           rating: 4,
           date: 'today',
           text: 'Comfortable pen.',
-          productId: '1',
-          productTitle: 'Deco',
-          productImage: 'p_tablet',
+          productId: '9',
+          productTitle: 'Deco Pro MW',
+          productImage: 'hero_deco',
           userKey: 'nu***@example.com',
         ),
       );
 
-      expect(reviews.forProduct('1'), hasLength(1));
-      expect(reviews.forProduct('2'), isEmpty);
-      expect(reviews.forProductByUser('1', 'nu***@example.com'), hasLength(1));
-      expect(reviews.forProductByUser('1', 'other@example.com'), isEmpty);
+      expect(reviews.forProduct('9'), hasLength(4));
+      expect(reviews.forProduct('9').first.id, 'r1');
       expect(reviews.byUser('nu***@example.com'), hasLength(1));
       expect(reviews.byUser('other@example.com'), isEmpty);
 
@@ -129,8 +130,9 @@ void main() {
 
       final ReviewsProvider restored = ReviewsProvider();
       expect(restored.all, hasLength(1));
-      expect(restored.all.single.productTitle, 'Deco');
+      expect(restored.all.single.productTitle, 'Deco Pro MW');
       expect(restored.byUser('nu***@example.com').single.text, 'Comfortable pen.');
+      expect(restored.forProduct('9'), hasLength(4));
     });
   });
 

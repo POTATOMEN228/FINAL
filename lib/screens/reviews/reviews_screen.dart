@@ -45,7 +45,7 @@ class _ProductReviewsView extends StatelessWidget {
     final ProfileProvider profile = context.watch<ProfileProvider>();
     final List<Review> reviews = context
         .watch<ReviewsProvider>()
-        .forProductByUser(productId, profile.profile.email);
+        .forProduct(productId);
     final bool signedIn = profile.isSignedIn;
 
     return Scaffold(
