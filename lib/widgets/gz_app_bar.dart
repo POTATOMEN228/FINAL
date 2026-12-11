@@ -29,7 +29,13 @@ class GzAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ScaffoldState? scaffold = Scaffold.maybeOf(context);
+    final bool hasDrawer = scaffold?.hasDrawer ?? false;
     final bool canPop = onBack != null || Navigator.of(context).canPop();
+    // A route opened directly by a deep link has no stack to pop and may not
+    // own a drawer (cart, favorites...). Show Back there instead of a menu
+    // button that would do nothing when tapped.
+    final bool showsMenu = hasDrawer && !canPop;
     final int cartCount = context.select<CartProvider, int>(
       (CartProvider cart) => cart.totalCount,
     );
@@ -41,18 +47,20 @@ class GzAppBar extends StatelessWidget implements PreferredSizeWidget {
       leading: Padding(
         padding: const EdgeInsets.only(left: 8),
         child: IconButton(
-          tooltip: canPop ? 'Back' : 'Menu',
+          tooltip: showsMenu ? 'Menu' : 'Back',
           icon: Icon(
-            canPop ? Icons.arrow_back_ios_new_rounded : Icons.menu_rounded,
-            size: canPop ? 20 : 26,
+            showsMenu ? Icons.menu_rounded : Icons.arrow_back_ios_new_rounded,
+            size: showsMenu ? 26 : 20,
           ),
           onPressed: () {
             if (onBack != null) {
               onBack!();
             } else if (canPop) {
               context.pop();
+            } else if (hasDrawer) {
+              scaffold?.openDrawer();
             } else {
-              Scaffold.of(context).openDrawer();
+              context.go(Routes.home);
             }
           },
         ),

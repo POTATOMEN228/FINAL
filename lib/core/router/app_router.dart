@@ -241,6 +241,8 @@ String? resolveDeepLink(Uri uri) {
       return Routes.profile;
     case 'favorites':
       return Routes.favorites;
+    case 'orders':
+      return Routes.orders;
     case 'search':
       return Routes.search;
   }

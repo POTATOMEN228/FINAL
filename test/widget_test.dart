@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:gz_store/core/router/app_router.dart';
 import 'package:gz_store/models/product.dart';
 import 'package:gz_store/providers/cart_provider.dart';
 import 'package:gz_store/services/catalog_repository.dart';
@@ -42,6 +43,16 @@ void main() {
 
       expect(product.price, 0);
       expect(product.oldPrice, isNull);
+    });
+  });
+
+  group('resolveDeepLink', () {
+    test('maps app links to in-app locations', () {
+      expect(resolveDeepLink(Uri.parse('gz://product/12')), '/product/12');
+      expect(resolveDeepLink(Uri.parse('gz://orders')), '/orders');
+      expect(resolveDeepLink(Uri.parse('gz://favorites')), '/favorites');
+      expect(resolveDeepLink(Uri.parse('https://gz.store/cart')), '/cart');
+      expect(resolveDeepLink(Uri.parse('gz://unknown')), isNull);
     });
   });
 
