@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "updatedAt": "2026-12-08T12:00:00Z",
+  "version": 2,
+  "updatedAt": "2026-12-11T12:00:00Z",
   "products": [
     {
       "id": "1",
@@ -204,46 +204,6 @@
         "XP-Pen",
         "Matte",
         "Anti-glare"
-      ]
-    }
-  ],
-  "reviews": [
-    {
-      "id": "r1",
-      "author": "Maria dana",
-      "rating": 5,
-      "date": "March 3, 2022, 19:37",
-      "text": "Gorgeous design and works perfectly. The manual is included and the packaging arrived in great shape, which only raises trust in the seller.",
-      "avatar": "avatar_maria",
-      "photos": [
-        "p_tablet",
-        "p_box",
-        "p_warranty"
-      ]
-    },
-    {
-      "id": "r2",
-      "author": "Maria dana",
-      "rating": 5,
-      "date": "March 3, 2022, 19:37",
-      "text": "The tablet arrived quickly and everything works. The pen is light and the surface feels nice. Highly recommend!",
-      "avatar": "avatar_maria",
-      "photos": [
-        "p_tablet",
-        "p_color"
-      ]
-    },
-    {
-      "id": "r3",
-      "author": "Maria dana",
-      "rating": 4,
-      "date": "March 3, 2022, 19:37",
-      "text": "Great value for the money. The only thing I would change is a longer cable in the box.",
-      "avatar": "avatar_maria",
-      "photos": [
-        "p_box",
-        "p_cable",
-        "p_nibs"
       ]
     }
   ]

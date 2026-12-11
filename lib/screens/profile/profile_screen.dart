@@ -14,6 +14,7 @@ import '../../models/product.dart';
 import '../../providers/orders_provider.dart';
 import '../../providers/products_provider.dart';
 import '../../providers/profile_provider.dart';
+import '../../providers/reviews_provider.dart';
 import '../../widgets/gz_app_bar.dart';
 import '../../widgets/gz_drawer.dart';
 import '../../widgets/product_card.dart';
@@ -27,6 +28,9 @@ class ProfileScreen extends StatelessWidget {
     final ProfileProvider profile = context.watch<ProfileProvider>();
     final OrdersProvider orders = context.watch<OrdersProvider>();
     final ProductsProvider catalog = context.watch<ProductsProvider>();
+    final int myReviews = profile.isSignedIn
+        ? context.watch<ReviewsProvider>().countByUser(profile.profile.email)
+        : 0;
 
     final List<Product> history = orders.orders
         .expand((dynamic order) => order.items as List<CartItem>)
@@ -63,6 +67,9 @@ class ProfileScreen extends StatelessWidget {
           _MenuRow(
             icon: Icons.chat_bubble_outline_rounded,
             label: 'Reviews',
+            subtitle: myReviews == 0
+                ? null
+                : '$myReviews ${myReviews == 1 ? 'review' : 'reviews'} written',
             onTap: () => context.push(Routes.reviews),
           ),
           _MenuRow(

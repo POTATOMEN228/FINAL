@@ -5,16 +5,14 @@ import 'package:flutter/foundation.dart';
 
 import '../core/config/api_config.dart';
 import '../models/product.dart';
-import '../models/review.dart';
 import 'local_storage.dart';
 
 /// Immutable payload returned by the catalog endpoint.
 @immutable
 class CatalogSnapshot {
-  const CatalogSnapshot({required this.products, required this.reviews});
+  const CatalogSnapshot({required this.products});
 
   final List<Product> products;
-  final List<Review> reviews;
 }
 
 /// Raised for every transport/parse problem so the UI can show a single,
@@ -86,8 +84,6 @@ class CatalogRepository {
     }
     final List<dynamic> rawProducts =
         (decoded['products'] as List<dynamic>?) ?? const <dynamic>[];
-    final List<dynamic> rawReviews =
-        (decoded['reviews'] as List<dynamic>?) ?? const <dynamic>[];
 
     return CatalogSnapshot(
       products: rawProducts
@@ -96,12 +92,6 @@ class CatalogRepository {
                 Map<String, dynamic>.from(e),
               ))
           .where((Product p) => p.id.isNotEmpty)
-          .toList(growable: false),
-      reviews: rawReviews
-          .whereType<Map<dynamic, dynamic>>()
-          .map((Map<dynamic, dynamic> e) => Review.fromJson(
-                Map<String, dynamic>.from(e),
-              ))
           .toList(growable: false),
     );
   }

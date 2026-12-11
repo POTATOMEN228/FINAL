@@ -1,4 +1,7 @@
-/// A customer review shown on the "Reviews" screen and on the product page.
+/// A review written by a shopper on this device.
+///
+/// Reviews are authored in the app, saved with the product they belong to and
+/// shown both on the product page and in Profile → Reviews.
 class Review {
   const Review({
     required this.id,
@@ -6,7 +9,12 @@ class Review {
     required this.rating,
     required this.date,
     required this.text,
-    this.avatar = 'avatar_maria',
+    this.productId = '',
+    this.productTitle = '',
+    this.productImage = '',
+    this.userKey = '',
+    this.avatar = 'avatar_default',
+    this.avatarPath = '',
     this.photos = const <String>[],
     this.isVerified = true,
   });
@@ -16,7 +24,17 @@ class Review {
   final int rating;
   final String date;
   final String text;
+
+  /// Product the review was written for, so Profile → Reviews can open it.
+  final String productId;
+  final String productTitle;
+  final String productImage;
+
+  /// Masked account address of the author; used to build the review history.
+  final String userKey;
+
   final String avatar;
+  final String avatarPath;
   final List<String> photos;
   final bool isVerified;
 
@@ -29,7 +47,12 @@ class Review {
       rating: (json['rating'] as num?)?.toInt() ?? 5,
       date: (json['date'] ?? '') as String,
       text: (json['text'] ?? '') as String,
-      avatar: (json['avatar'] ?? 'avatar_maria') as String,
+      productId: '${json['productId'] ?? ''}',
+      productTitle: '${json['productTitle'] ?? ''}',
+      productImage: '${json['productImage'] ?? ''}',
+      userKey: '${json['userKey'] ?? ''}',
+      avatar: (json['avatar'] ?? 'avatar_default') as String,
+      avatarPath: '${json['avatarPath'] ?? ''}',
       photos: rawPhotos.map((dynamic e) => '$e').toList(growable: false),
       isVerified: json['isVerified'] != false,
     );
@@ -41,7 +64,12 @@ class Review {
     'rating': rating,
     'date': date,
     'text': text,
+    'productId': productId,
+    'productTitle': productTitle,
+    'productImage': productImage,
+    'userKey': userKey,
     'avatar': avatar,
+    'avatarPath': avatarPath,
     'photos': photos,
     'isVerified': isVerified,
   };

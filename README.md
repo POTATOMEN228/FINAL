@@ -21,15 +21,16 @@ profile → reviews.
 | 3+ connected screens | `go_router` with 14 routes: welcome, sign in, home, catalog, search, product, gallery, cart, checkout, profile, favorites, orders, settings, reviews |
 | Responsive layout | `ListView`/`Expanded`/`Flexible` throughout; content reflows on narrow phones instead of overflowing |
 | Motion | `PageView` hero carousel, `Hero` transition product card → product page, pull-to-refresh on home and catalog |
-| Global state | `provider` + `ChangeNotifier`: `ProductsProvider`, `CartProvider`, `FavoritesProvider`, `OrdersProvider`, `ProfileProvider`, `ThemeProvider` |
+| Global state | `provider` + `ChangeNotifier`: `ProductsProvider`, `CartProvider`, `FavoritesProvider`, `OrdersProvider`, `ReviewsProvider`, `ProfileProvider`, `ThemeProvider` |
 | Multi-screen sync | Adding to the cart on the product page updates the cart badge in the app bar, the drawer counter and the checkout total instantly |
 | Consumption syntax | `context.watch` in `build`, `context.read` inside callbacks and `initState` post-frame callbacks |
 | Authentication | Launch gate with **Sign In / Sign Up / Continue as Guest**; sign-up asks for a full name, starts with an empty cart, wishlist and order history, and the profile keeps that name on later sign-ins; guests browse everything, while Buy now, Place order and `/checkout` open the sign-in sheet first; the encrypted session survives restarts until Sign Out in Profile |
 | Profile photo | Every new account starts with the bundled default avatar; the pen badge opens the system photo picker, shows the chosen image in the circular avatar and persists it with the profile |
+| Reviews | No seeded reviews: shoppers write a review under any product (rating + text), it appears on that product immediately, and Profile → Reviews lists only that account's reviews. Tapping a history entry opens the reviewed product |
 | Language | Every label, message, price, date and catalog field is English |
 | Networking | `dio` → HTTPS JSON catalog; `Product.fromJson` with `(json['price'] as num).toDouble()` |
 | Three UI states | Spinner → feed → error with a Retry button (plus empty state and cached-data banner) |
-| Persistence | Theme preloaded before `runApp`, cart / wishlist / orders / profile (including the chosen avatar) saved as JSON in `shared_preferences`, guest choice remembered, catalog response cached for offline launches |
+| Persistence | Theme preloaded before `runApp`, cart / wishlist / orders / reviews / profile (including the chosen avatar) saved as JSON in `shared_preferences`, guest choice remembered, catalog response cached for offline launches |
 | Bonus | `flutter_secure_storage` session token, `gz://product/:id` deep link, debounced live search (350 ms), custom icon + splash |
 
 ## Project structure

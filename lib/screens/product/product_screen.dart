@@ -8,14 +8,32 @@ import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/auth_guard.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/product.dart';
+import '../../models/review.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/favorites_provider.dart';
 import '../../providers/products_provider.dart';
 import '../../providers/profile_provider.dart';
+import '../../providers/reviews_provider.dart';
 import '../../widgets/gz_app_bar.dart';
 import '../../widgets/product_card.dart';
 import '../../widgets/rating_stars.dart';
+import '../../widgets/review_composer.dart';
 import '../../widgets/state_views.dart';
+
+/// Opens the composer and confirms a saved review with a snackbar.
+Future<void> _openReviewComposer(
+  BuildContext context,
+  Product product,
+) async {
+  final bool saved = await showReviewComposer(context, product);
+  if (saved && context.mounted) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('Review published')),
+      );
+  }
+}
 
 class ProductScreen extends StatelessWidget {
   const ProductScreen({super.key, required this.productId});
@@ -40,6 +58,7 @@ class ProductScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ProductsProvider catalog = context.watch<ProductsProvider>();
+    final ReviewsProvider userReviews = context.watch<ReviewsProvider>();
     final Product? product = catalog.byId(productId);
 
     if (product == null) {
@@ -58,6 +77,12 @@ class ProductScreen extends StatelessWidget {
     }
 
     final List<String> photos = _photosFor(product);
+    final ProfileProvider profile = context.watch<ProfileProvider>();
+    final List<Review> reviews = userReviews.forProductByUser(
+      product.id,
+      profile.profile.email,
+    );
+    final bool signedIn = profile.isSignedIn;
     final bool isFavorite = context.select<FavoritesProvider, bool>(
       (FavoritesProvider f) => f.isFavorite(product.id),
     );
@@ -134,7 +159,8 @@ class ProductScreen extends StatelessWidget {
                     TextSpan(
                       children: <TextSpan>[
                         TextSpan(
-                          text: '${formatInteger(product.reviewsCount)} reviews',
+                          text:
+                              '${formatInteger(reviews.length)} ${reviews.length == 1 ? 'review' : 'reviews'}',
                           style: const TextStyle(
                             color: AppColors.primary,
                             fontWeight: FontWeight.w600,
@@ -151,6 +177,28 @@ class ProductScreen extends StatelessWidget {
                       ],
                     ),
                     style: AppTextStyles.body.copyWith(fontSize: 14),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => _openReviewComposer(context, product),
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 34),
+                    ),
+                    icon: const Icon(
+                      Icons.rate_review_outlined,
+                      size: 18,
+                    ),
+                    label: Text(
+                      signedIn ? 'Write a review' : 'Sign in to write a review',
+                      style: AppTextStyles.body.copyWith(
+                        color: AppColors.primary,
+                        fontSize: 13,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -237,7 +285,140 @@ class ProductScreen extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: 26),
+          _ProductReviewsSection(product: product),
           const SizedBox(height: 28),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProductReviewsSection extends StatelessWidget {
+  const _ProductReviewsSection({required this.product});
+
+  final Product product;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ProfileProvider profile = context.watch<ProfileProvider>();
+    final List<Review> reviews = context
+        .watch<ReviewsProvider>()
+        .forProductByUser(product.id, profile.profile.email);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  'Reviews',
+                  style: AppTextStyles.h2(context).copyWith(fontSize: 18),
+                ),
+              ),
+              TextButton(
+                onPressed: () => _openReviewComposer(context, product),
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(0, 34),
+                ),
+                child: Text(
+                  reviews.isEmpty ? 'Write the first review' : 'Write a review',
+                  style: AppTextStyles.body.copyWith(
+                    color: AppColors.primary,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (reviews.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Text(
+                'No reviews yet. Be the first to share your experience with '
+                'this product.',
+                style: AppTextStyles.body.copyWith(
+                  fontSize: 13.5,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            )
+          else
+            ...reviews.take(2).map(
+              (Review review) => _ProductReviewTile(review: review),
+            ),
+          if (reviews.length > 2)
+            Center(
+              child: TextButton(
+                onPressed: () =>
+                    context.push(Routes.productReviews(product.id)),
+                child: Text('View all ${reviews.length} reviews'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProductReviewTile extends StatelessWidget {
+  const _ProductReviewTile({required this.review});
+
+  final Review review;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              RatingStars(rating: review.rating.toDouble(), size: 16),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  review.author,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.body.copyWith(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Text(
+                review.date,
+                style: AppTextStyles.caption.copyWith(fontSize: 10.5),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            review.text,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.body.copyWith(fontSize: 13, height: 1.4),
+          ),
         ],
       ),
     );

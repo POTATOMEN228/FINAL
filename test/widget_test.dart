@@ -3,7 +3,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gz_store/core/router/app_router.dart';
 import 'package:gz_store/models/product.dart';
+import 'package:gz_store/models/review.dart';
 import 'package:gz_store/providers/cart_provider.dart';
+import 'package:gz_store/providers/reviews_provider.dart';
 import 'package:gz_store/services/catalog_repository.dart';
 import 'package:gz_store/services/local_storage.dart';
 
@@ -97,8 +99,43 @@ void main() {
     });
   });
 
+  group('ReviewsProvider', () {
+    test('starts empty, stores reviews and filters by product and user', () async {
+      final ReviewsProvider reviews = ReviewsProvider();
+      expect(reviews.all, isEmpty);
+
+      reviews.add(
+        const Review(
+          id: 'r1',
+          author: 'Nursultan',
+          rating: 4,
+          date: 'today',
+          text: 'Comfortable pen.',
+          productId: '1',
+          productTitle: 'Deco',
+          productImage: 'p_tablet',
+          userKey: 'nu***@example.com',
+        ),
+      );
+
+      expect(reviews.forProduct('1'), hasLength(1));
+      expect(reviews.forProduct('2'), isEmpty);
+      expect(reviews.forProductByUser('1', 'nu***@example.com'), hasLength(1));
+      expect(reviews.forProductByUser('1', 'other@example.com'), isEmpty);
+      expect(reviews.byUser('nu***@example.com'), hasLength(1));
+      expect(reviews.byUser('other@example.com'), isEmpty);
+
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      final ReviewsProvider restored = ReviewsProvider();
+      expect(restored.all, hasLength(1));
+      expect(restored.all.single.productTitle, 'Deco');
+      expect(restored.byUser('nu***@example.com').single.text, 'Comfortable pen.');
+    });
+  });
+
   group('CatalogRepository.parse', () {
-    test('reads products and reviews', () {
+    test('reads products and ignores remote review payloads', () {
       const String body = '''
       {
         "products": [
@@ -114,7 +151,6 @@ void main() {
 
       expect(snapshot.products, hasLength(1));
       expect(snapshot.products.first.price, 10.5);
-      expect(snapshot.reviews.single.author, 'Maria');
     });
   });
 }

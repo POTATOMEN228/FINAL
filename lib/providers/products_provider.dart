@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../models/product.dart';
-import '../models/review.dart';
 import '../services/catalog_repository.dart';
 import '../services/local_storage.dart';
 
@@ -35,7 +34,6 @@ class ProductsProvider extends ChangeNotifier {
   CatalogStatus _status = CatalogStatus.idle;
   String? _errorMessage;
   List<Product> _products = const <Product>[];
-  List<Review> _reviews = const <Review>[];
   bool _fromCache = false;
 
   String _searchText = '';
@@ -48,7 +46,6 @@ class ProductsProvider extends ChangeNotifier {
   CatalogStatus get status => _status;
   String? get errorMessage => _errorMessage;
   bool get fromCache => _fromCache;
-  List<Review> get reviews => _reviews;
 
   String get searchText => _searchText;
   String get query => _query;
@@ -235,7 +232,6 @@ class ProductsProvider extends ChangeNotifier {
 
   void _apply(CatalogSnapshot snapshot, {required bool fromCache}) {
     _products = snapshot.products;
-    _reviews = snapshot.reviews;
     _fromCache = fromCache;
     _status = CatalogStatus.success;
     _errorMessage = null;
