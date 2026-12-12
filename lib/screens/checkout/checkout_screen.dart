@@ -8,8 +8,10 @@ import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/auth_guard.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/cart_item.dart';
+import '../../models/delivery_address.dart';
 import '../../models/order.dart';
 import '../../models/payment_card.dart';
+import '../../providers/addresses_provider.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/orders_provider.dart';
 import '../../providers/payment_methods_provider.dart';
@@ -33,6 +35,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final CartProvider cart = context.watch<CartProvider>();
     final ProfileProvider profile = context.watch<ProfileProvider>();
     final List<CartItem> items = cart.selectedItems;
+    final DeliveryAddress? selectedAddress = context
+        .watch<AddressesProvider>()
+        .selectedFor(profile.profile.accountId);
+    final String addressText =
+        selectedAddress?.summary ?? profile.profile.address;
     final List<PaymentCard> cards = context
         .watch<PaymentMethodsProvider>()
         .cardsFor(profile.profile.accountId);
@@ -63,9 +70,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                _RecipientCard(profile: profile),
+                _RecipientCard(
+                  profile: profile,
+                  address: addressText,
+                  onChangeAddress: () => _pickAddress(context, profile),
+                ),
                 const SizedBox(height: 18),
-                _DeliveryCard(items: items),
+                _DeliveryCard(items: items, address: addressText),
                 const SizedBox(height: 18),
                 _PaymentSection(
                   cards: cards,
@@ -96,7 +107,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       child: _BigButton(
                         label: 'Place order',
                         color: AppColors.accentGreen,
-                        onTap: () => _placeOrder(context, items, cart, profile),
+                        onTap: () => _placeOrder(
+                          context,
+                          items,
+                          cart,
+                          profile,
+                          addressText,
+                        ),
                       ),
                     ),
                   ],
@@ -111,6 +128,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     List<CartItem> items,
     CartProvider cart,
     ProfileProvider profile,
+    String address,
   ) async {
     if (!profile.isSignedIn) {
       await ensureSignedIn(context, next: Routes.checkout);
@@ -122,6 +140,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ..showSnackBar(
           const SnackBar(
             content: Text('Please accept the data processing terms'),
+          ),
+        );
+      return;
+    }
+    if (address.trim().isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: const Text(
+              'Add a delivery address in Profile to place this order',
+            ),
+            action: SnackBarAction(
+              label: 'Add address',
+              onPressed: () =>
+                  context.push(Routes.deliveryAddressFor(Routes.checkout)),
+            ),
           ),
         );
       return;
@@ -163,7 +198,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       total: cart.selectedTotal,
       createdAt: DateTime.now(),
       recipient: profile.profile.name,
-      address: profile.profile.address,
+      address: address,
       paymentMethod: card.shortLabel,
     );
 
@@ -182,12 +217,104 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
     context.go(Routes.home);
   }
+
+  Future<void> _pickAddress(
+    BuildContext context,
+    ProfileProvider profile,
+  ) async {
+    final AddressesProvider provider = context.read<AddressesProvider>();
+    final List<DeliveryAddress> saved = provider.forAccount(
+      profile.profile.accountId,
+    );
+    if (saved.isEmpty) {
+      await context.push(Routes.deliveryAddressFor(Routes.checkout));
+      return;
+    }
+    final DeliveryAddress? current = provider.selectedFor(
+      profile.profile.accountId,
+    );
+    final String? choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (BuildContext sheetContext) {
+        final ThemeData theme = Theme.of(sheetContext);
+        return SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(
+                  'Delivery address',
+                  style: AppTextStyles.h2(sheetContext),
+                ),
+              ),
+              for (final DeliveryAddress address in saved)
+                ListTile(
+                  leading: Icon(
+                    current?.id == address.id
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    color: current?.id == address.id
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.onSurfaceVariant,
+                  ),
+                  title: Text(
+                    address.title,
+                    style: AppTextStyles.body.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  subtitle: Text(
+                    address.summary,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  onTap: () => Navigator.of(sheetContext).pop(address.id),
+                ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.edit_location_alt_outlined),
+                title: const Text('Add or edit addresses'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(sheetContext).pop('__manage__'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (!mounted || choice == null) {
+      return;
+    }
+    if (choice == '__manage__') {
+      await this.context.push(Routes.deliveryAddressFor(Routes.checkout));
+      return;
+    }
+    provider.select(profile.profile.accountId, choice);
+    final DeliveryAddress? picked = provider.selectedFor(
+      profile.profile.accountId,
+    );
+    if (picked != null) {
+      await profile.updateProfile(
+        profile.profile.copyWith(address: picked.summary),
+      );
+    }
+  }
 }
 
 class _RecipientCard extends StatelessWidget {
-  const _RecipientCard({required this.profile});
+  const _RecipientCard({
+    required this.profile,
+    required this.address,
+    required this.onChangeAddress,
+  });
 
   final ProfileProvider profile;
+  final String address;
+  final VoidCallback onChangeAddress;
 
   @override
   Widget build(BuildContext context) {
@@ -234,18 +361,23 @@ class _RecipientCard extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: Text(
-                  profile.profile.address,
-                  style: AppTextStyles.body.copyWith(fontSize: 13),
+                  address.isEmpty ? 'No delivery address yet' : address,
+                  style: AppTextStyles.body.copyWith(
+                    fontSize: 13,
+                    color: address.isEmpty
+                        ? AppColors.accentRed
+                        : theme.colorScheme.onSurface,
+                  ),
                 ),
               ),
               TextButton(
-                onPressed: () => _showInfo(context, 'Delivery address'),
+                onPressed: onChangeAddress,
                 style: TextButton.styleFrom(
                   padding: EdgeInsets.zero,
                   minimumSize: const Size(0, 24),
                 ),
                 child: Text(
-                  'Change address',
+                  address.isEmpty ? 'Add address' : 'Change address',
                   style: AppTextStyles.caption.copyWith(
                     fontSize: 11,
                     color: theme.colorScheme.primary,
@@ -275,9 +407,10 @@ class _RecipientCard extends StatelessWidget {
 }
 
 class _DeliveryCard extends StatefulWidget {
-  const _DeliveryCard({required this.items});
+  const _DeliveryCard({required this.items, required this.address});
 
   final List<CartItem> items;
+  final String address;
 
   @override
   State<_DeliveryCard> createState() => _DeliveryCardState();
@@ -361,8 +494,15 @@ class _DeliveryCardState extends State<_DeliveryCard> {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Almaty-Almaty, 050011,\nChehov koshesi 20A',
-                  style: AppTextStyles.body.copyWith(fontSize: 13),
+                  widget.address.isEmpty
+                      ? 'Choose a delivery address'
+                      : widget.address,
+                  style: AppTextStyles.body.copyWith(
+                    fontSize: 13,
+                    color: widget.address.isEmpty
+                        ? AppColors.accentRed
+                        : theme.colorScheme.onSurface,
+                  ),
                 ),
               ),
             ],

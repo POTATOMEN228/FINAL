@@ -14,6 +14,12 @@ abstract final class Routes {
   static const String settings = '/settings';
   static const String reviews = '/reviews';
   static const String myInfo = '/profile/info';
+  static const String deliveryAddress = '/profile/address';
+  static const String manualAddress = '/profile/address/manual';
+
+  /// Address picker that knows where to return after the manual form saves.
+  static String deliveryAddressFor(String from) =>
+      '$deliveryAddress?from=${Uri.encodeComponent(from)}';
 
   static String product(String id) => '/product/$id';
 

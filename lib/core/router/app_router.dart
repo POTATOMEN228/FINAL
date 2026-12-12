@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../models/delivery_address.dart';
 import '../../providers/profile_provider.dart';
+import '../../screens/address/delivery_address_screen.dart';
+import '../../screens/address/manual_address_screen.dart';
 import '../../screens/auth/auth_screen.dart';
 import '../../screens/cart/cart_screen.dart';
 import '../../screens/catalog/catalog_screen.dart';
@@ -131,6 +134,30 @@ GoRouter buildRouter({required ProfileProvider auth}) {
         name: 'myInfo',
         builder: (BuildContext context, GoRouterState state) =>
             const MyInfoScreen(),
+      ),
+      GoRoute(
+        path: Routes.deliveryAddress,
+        name: 'deliveryAddress',
+        builder: (BuildContext context, GoRouterState state) {
+          final String from = state.uri.queryParameters['from'] ?? '';
+          return DeliveryAddressScreen(
+            returnTo: from == Routes.checkout
+                ? Routes.checkout
+                : Routes.profile,
+          );
+        },
+      ),
+      GoRoute(
+        path: Routes.manualAddress,
+        name: 'manualAddress',
+        builder: (BuildContext context, GoRouterState state) {
+          final Object? extra = state.extra;
+          return ManualAddressScreen(
+            initial: extra is DeliveryAddress
+                ? extra
+                : const DeliveryAddress(id: ''),
+          );
+        },
       ),
       GoRoute(
         path: Routes.favorites,

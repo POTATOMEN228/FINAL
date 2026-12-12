@@ -10,7 +10,9 @@ import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../models/cart_item.dart';
+import '../../models/delivery_address.dart';
 import '../../models/product.dart';
+import '../../providers/addresses_provider.dart';
 import '../../providers/orders_provider.dart';
 import '../../providers/products_provider.dart';
 import '../../providers/profile_provider.dart';
@@ -33,6 +35,11 @@ class ProfileScreen extends StatelessWidget {
             profile.profile.accountId,
           )
         : 0;
+    final DeliveryAddress? selectedAddress = context
+        .watch<AddressesProvider>()
+        .selectedFor(profile.profile.accountId);
+    final String addressSummary =
+        selectedAddress?.summary ?? profile.profile.address;
 
     final List<Product> history = orders.orders
         .expand((dynamic order) => order.items as List<CartItem>)
@@ -85,8 +92,11 @@ class ProfileScreen extends StatelessWidget {
           _MenuRow(
             icon: Icons.location_on_outlined,
             label: 'Delivery address',
-            subtitle: profile.profile.address,
-            onTap: () => _editAddress(context, profile),
+            subtitle: addressSummary.isEmpty
+                ? 'Add a delivery address'
+                : addressSummary,
+            onTap: () =>
+                context.push(Routes.deliveryAddressFor(Routes.profile)),
           ),
           if (!profile.isSignedIn)
             _MenuRow(
@@ -170,41 +180,6 @@ class ProfileScreen extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  Future<void> _editAddress(
-    BuildContext context,
-    ProfileProvider profile,
-  ) async {
-    final TextEditingController controller = TextEditingController(
-      text: profile.profile.address,
-    );
-    final String? value = await showDialog<String>(
-      context: context,
-      builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('Delivery address'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(hintText: 'City, street, building'),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-    if (value != null && value.trim().isNotEmpty) {
-      await profile.updateProfile(
-        profile.profile.copyWith(address: value.trim()),
-      );
-    }
   }
 }
 
