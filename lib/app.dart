@@ -10,6 +10,7 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'providers/favorites_provider.dart';
 import 'providers/orders_provider.dart';
+import 'providers/payment_methods_provider.dart';
 import 'providers/products_provider.dart';
 import 'providers/profile_provider.dart';
 import 'providers/reviews_provider.dart';
@@ -112,6 +113,9 @@ List<SingleChildWidget> buildProviders({
       create: (_) => FavoritesProvider(),
     ),
     ChangeNotifierProvider<OrdersProvider>(create: (_) => OrdersProvider()),
+    ChangeNotifierProvider<PaymentMethodsProvider>(
+      create: (_) => PaymentMethodsProvider(),
+    ),
     ChangeNotifierProvider<ReviewsProvider>(create: (_) => ReviewsProvider()),
     ChangeNotifierProvider<ProfileProvider>(
       create: (_) => ProfileProvider(initialStatus: initialAuth),

@@ -29,7 +29,9 @@ class ProfileScreen extends StatelessWidget {
     final OrdersProvider orders = context.watch<OrdersProvider>();
     final ProductsProvider catalog = context.watch<ProductsProvider>();
     final int myReviews = profile.isSignedIn
-        ? context.watch<ReviewsProvider>().countByUser(profile.profile.email)
+        ? context.watch<ReviewsProvider>().countByUser(
+            profile.profile.accountId,
+          )
         : 0;
 
     final List<Product> history = orders.orders
@@ -71,6 +73,14 @@ class ProfileScreen extends StatelessWidget {
                 ? null
                 : '$myReviews ${myReviews == 1 ? 'review' : 'reviews'} written',
             onTap: () => context.push(Routes.reviews),
+          ),
+          _MenuRow(
+            icon: Icons.person_outline_rounded,
+            label: 'My Info',
+            subtitle: profile.profile.phone.isEmpty
+                ? 'Name, phone and payment cards'
+                : profile.profile.phone,
+            onTap: () => context.push(Routes.myInfo),
           ),
           _MenuRow(
             icon: Icons.location_on_outlined,

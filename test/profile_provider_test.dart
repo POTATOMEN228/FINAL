@@ -64,8 +64,10 @@ void main() {
       expect(profile.status, AuthStatus.signedIn);
       expect(profile.isSignedIn, isTrue);
       expect(profile.profile.name, 'Artist');
-      expect(profile.profile.email, startsWith('ar'));
-      expect(profile.profile.email, endsWith('@example.com'));
+      expect(profile.profile.email, 'artist@example.com');
+      expect(profile.profile.accountId, startsWith('ar'));
+      expect(profile.profile.accountId, endsWith('@example.com'));
+      expect(profile.profile.accountId, isNot(profile.profile.email));
       expect(storage.token, isNotNull);
       expect(LocalStorage.isGuest, isFalse);
     });
@@ -99,6 +101,24 @@ void main() {
 
       expect(profile.status, AuthStatus.signedIn);
       expect(profile.profile.name, 'Jane Doe');
+      expect(profile.profile.email, 'jane@example.com');
+      expect(profile.profile.accountId, 'ja**@example.com');
+    });
+
+    test('an older masked profile keeps its name and gains a key', () async {
+      final _FakeSecureStorage storage = _FakeSecureStorage();
+      final ProfileProvider profile = ProfileProvider(
+        secureStorage: storage,
+        initialStatus: AuthStatus.signedOut,
+        initial: const UserProfile(name: 'Jane Doe', email: 'ja**@example.com'),
+      );
+
+      await profile.signIn(email: 'jane@example.com', name: '');
+
+      expect(profile.profile.name, 'Jane Doe');
+      expect(profile.profile.email, 'jane@example.com');
+      expect(profile.profile.accountKey, 'ja**@example.com');
+      expect(profile.profile.accountId, 'ja**@example.com');
     });
 
     test(

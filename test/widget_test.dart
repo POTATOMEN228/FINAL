@@ -2,9 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gz_store/core/router/app_router.dart';
+import 'package:gz_store/models/payment_card.dart';
 import 'package:gz_store/models/product.dart';
 import 'package:gz_store/models/review.dart';
 import 'package:gz_store/providers/cart_provider.dart';
+import 'package:gz_store/providers/payment_methods_provider.dart';
 import 'package:gz_store/providers/reviews_provider.dart';
 import 'package:gz_store/services/catalog_repository.dart';
 import 'package:gz_store/services/local_storage.dart';
@@ -131,8 +133,73 @@ void main() {
       final ReviewsProvider restored = ReviewsProvider();
       expect(restored.all, hasLength(1));
       expect(restored.all.single.productTitle, 'Deco Pro MW');
-      expect(restored.byUser('nu***@example.com').single.text, 'Comfortable pen.');
+      expect(
+        restored.byUser('nu***@example.com').single.text,
+        'Comfortable pen.',
+      );
       expect(restored.forProduct('9'), hasLength(4));
+    });
+  });
+
+  group('PaymentCard', () {
+    test('validates number, expiry, CVV and detects the brand', () {
+      expect(PaymentCard.isValidNumber('4242 4242 4242 4242'), isTrue);
+      expect(PaymentCard.isValidNumber('4242 4242 4242 4241'), isFalse);
+      expect(PaymentCard.isValidNumber('1234'), isFalse);
+
+      final DateTime now = DateTime(2026, 12, 12);
+      expect(PaymentCard.isValidExpiry('12/30', now: now), isTrue);
+      expect(PaymentCard.isValidExpiry('12/26', now: now), isTrue);
+      expect(PaymentCard.isValidExpiry('11/26', now: now), isFalse);
+      expect(PaymentCard.isValidExpiry('13/30', now: now), isFalse);
+      expect(PaymentCard.isValidExpiry('1230', now: now), isFalse);
+
+      expect(PaymentCard.isValidCvv('123'), isTrue);
+      expect(PaymentCard.isValidCvv('1234'), isTrue);
+      expect(PaymentCard.isValidCvv('12'), isFalse);
+
+      expect(PaymentCard.brandFor('4242 4242 4242 4242'), 'Visa');
+      expect(PaymentCard.brandFor('5555 5555 5555 4444'), 'Mastercard');
+      expect(PaymentCard.brandFor('3782 822463 10005'), 'Amex');
+      expect(PaymentCard.brandFor('6011 1111 1111 1117'), 'Card');
+    });
+  });
+
+  group('PaymentMethodsProvider', () {
+    test('keeps cards per account, restores and deletes them', () async {
+      final PaymentMethodsProvider cards = PaymentMethodsProvider();
+      expect(cards.all, isEmpty);
+      expect(cards.cardsFor('ai****@example.com'), isEmpty);
+
+      cards.add(
+        const PaymentCard(
+          id: 'c1',
+          holder: 'Aigerim S.',
+          last4: '4242',
+          expiry: '12/30',
+          brand: 'Visa',
+          accountKey: 'ai****@example.com',
+        ),
+      );
+
+      expect(cards.cardsFor('ai****@example.com'), hasLength(1));
+      expect(cards.cardsFor('other@example.com'), isEmpty);
+      expect(
+        cards.cardsFor('ai****@example.com').single.maskedNumber,
+        '•••• •••• •••• 4242',
+      );
+
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      final PaymentMethodsProvider restored = PaymentMethodsProvider();
+      expect(restored.cardsFor('ai****@example.com'), hasLength(1));
+      expect(
+        restored.cardsFor('ai****@example.com').single.holder,
+        'Aigerim S.',
+      );
+
+      restored.remove('c1');
+      expect(restored.cardsFor('ai****@example.com'), isEmpty);
     });
   });
 

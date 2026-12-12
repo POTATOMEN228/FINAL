@@ -11,6 +11,7 @@ import '../../screens/home/home_screen.dart';
 import '../../screens/orders/orders_screen.dart';
 import '../../screens/product/gallery_screen.dart';
 import '../../screens/product/product_screen.dart';
+import '../../screens/profile/my_info_screen.dart';
 import '../../screens/profile/profile_screen.dart';
 import '../../screens/reviews/reviews_screen.dart';
 import '../../screens/search/search_screen.dart';
@@ -124,6 +125,12 @@ GoRouter buildRouter({required ProfileProvider auth}) {
         name: 'profile',
         builder: (BuildContext context, GoRouterState state) =>
             const ProfileScreen(),
+      ),
+      GoRoute(
+        path: Routes.myInfo,
+        name: 'myInfo',
+        builder: (BuildContext context, GoRouterState state) =>
+            const MyInfoScreen(),
       ),
       GoRoute(
         path: Routes.favorites,

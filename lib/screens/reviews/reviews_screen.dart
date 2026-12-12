@@ -139,7 +139,7 @@ class _MyReviewsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final ProfileProvider profile = context.watch<ProfileProvider>();
     final ReviewsProvider reviews = context.watch<ReviewsProvider>();
-    final List<Review> mine = reviews.byUser(profile.profile.email);
+    final List<Review> mine = reviews.byUser(profile.profile.accountId);
 
     if (!profile.isSignedIn) {
       return Scaffold(

@@ -77,7 +77,7 @@ class _ReviewComposerState extends State<_ReviewComposer> {
         productId: widget.product.id,
         productTitle: widget.product.title,
         productImage: widget.product.image,
-        userKey: profile.profile.email,
+        userKey: profile.profile.accountId,
         avatar: profile.profile.avatar,
         avatarPath: profile.profile.avatarPath,
       ),

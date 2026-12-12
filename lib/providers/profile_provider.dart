@@ -77,14 +77,15 @@ class ProfileProvider extends ChangeNotifier {
     // Signing back in with the same address keeps the name the shopper chose
     // at sign-up instead of replacing it with the email local part.
     final bool sameAccount =
-        _profile.email == maskedEmail && _profile.name.isNotEmpty;
+        _profile.accountId == maskedEmail && _profile.name.isNotEmpty;
     _profile = _profile.copyWith(
       name: typedName.isNotEmpty
           ? typedName
           : sameAccount
           ? _profile.name
           : _nameFromEmail(normalizedEmail),
-      email: maskedEmail,
+      email: normalizedEmail,
+      accountKey: maskedEmail,
     );
     notifyListeners();
     await _persist();
@@ -104,7 +105,8 @@ class ProfileProvider extends ChangeNotifier {
     final String typedName = name.trim();
     _profile = UserProfile(
       name: typedName.isEmpty ? _nameFromEmail(normalizedEmail) : typedName,
-      email: _maskEmail(normalizedEmail),
+      email: normalizedEmail,
+      accountKey: _maskEmail(normalizedEmail),
     );
     notifyListeners();
     await _persist();

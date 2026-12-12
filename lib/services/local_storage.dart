@@ -11,6 +11,7 @@ abstract final class LocalStorage {
   static const String _kFavorites = 'gz.favorites';
   static const String _kOrders = 'gz.orders';
   static const String _kReviews = 'gz.reviews';
+  static const String _kCards = 'gz.cards';
   static const String _kProfile = 'gz.profile';
   static const String _kCatalogCache = 'gz.catalogCache';
   static const String _kRecentSearches = 'gz.recentSearches';
@@ -47,6 +48,7 @@ abstract final class LocalStorage {
   static const String favoritesKey = _kFavorites;
   static const String ordersKey = _kOrders;
   static const String reviewsKey = _kReviews;
+  static const String cardsKey = _kCards;
   static const String profileKey = _kProfile;
   static const String catalogCacheKey = _kCatalogCache;
   static const String recentSearchesKey = _kRecentSearches;

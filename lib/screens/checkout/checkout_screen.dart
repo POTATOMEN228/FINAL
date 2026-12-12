@@ -9,8 +9,10 @@ import '../../core/utils/auth_guard.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/cart_item.dart';
 import '../../models/order.dart';
+import '../../models/payment_card.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/orders_provider.dart';
+import '../../providers/payment_methods_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../widgets/gz_app_bar.dart';
 import '../../widgets/state_views.dart';
@@ -24,12 +26,20 @@ class CheckoutScreen extends StatefulWidget {
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
   bool _agreed = false;
+  String? _selectedCardId;
 
   @override
   Widget build(BuildContext context) {
     final CartProvider cart = context.watch<CartProvider>();
     final ProfileProvider profile = context.watch<ProfileProvider>();
     final List<CartItem> items = cart.selectedItems;
+    final List<PaymentCard> cards = context
+        .watch<PaymentMethodsProvider>()
+        .cardsFor(profile.profile.accountId);
+    final String? selectedCardId =
+        cards.any((PaymentCard card) => card.id == _selectedCardId)
+        ? _selectedCardId
+        : (cards.isEmpty ? null : cards.first.id);
 
     return Scaffold(
       appBar: const GzAppBar(showCart: false),
@@ -56,6 +66,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 _RecipientCard(profile: profile),
                 const SizedBox(height: 18),
                 _DeliveryCard(items: items),
+                const SizedBox(height: 18),
+                _PaymentSection(
+                  cards: cards,
+                  selectedId: selectedCardId,
+                  onSelect: (String id) => setState(() => _selectedCardId = id),
+                  onManage: () => context.push(Routes.myInfo),
+                ),
                 const SizedBox(height: 18),
                 _TotalCard(
                   items: items,
@@ -110,6 +127,34 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       return;
     }
 
+    final List<PaymentCard> saved = context
+        .read<PaymentMethodsProvider>()
+        .cardsFor(profile.profile.accountId);
+    PaymentCard? card;
+    for (final PaymentCard candidate in saved) {
+      if (candidate.id == _selectedCardId) {
+        card = candidate;
+        break;
+      }
+    }
+    card ??= saved.isEmpty ? null : saved.first;
+    if (card == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: const Text(
+              'Add a payment card in My Info to place this order',
+            ),
+            action: SnackBarAction(
+              label: 'Add card',
+              onPressed: () => context.push(Routes.myInfo),
+            ),
+          ),
+        );
+      return;
+    }
+
     final String orderNumber =
         '${4100000 + DateTime.now().millisecondsSinceEpoch % 899999}';
     final Order order = Order(
@@ -119,6 +164,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       createdAt: DateTime.now(),
       recipient: profile.profile.name,
       address: profile.profile.address,
+      paymentMethod: card.shortLabel,
     );
 
     context.read<OrdersProvider>().add(order);
@@ -369,6 +415,160 @@ class _DeliveryCardState extends State<_DeliveryCard> {
   }
 }
 
+class _PaymentSection extends StatelessWidget {
+  const _PaymentSection({
+    required this.cards,
+    required this.selectedId,
+    required this.onSelect,
+    required this.onManage,
+  });
+
+  final List<PaymentCard> cards;
+  final String? selectedId;
+  final ValueChanged<String> onSelect;
+  final VoidCallback onManage;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: theme.colorScheme.outline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Text('Payment', style: AppTextStyles.h2(context)),
+              const Spacer(),
+              TextButton(
+                onPressed: onManage,
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(0, 24),
+                ),
+                child: Text(
+                  cards.isEmpty ? 'Add card' : 'Manage cards',
+                  style: AppTextStyles.caption.copyWith(
+                    fontSize: 11,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (cards.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 2, bottom: 8),
+              child: Text(
+                'No saved cards yet. Add one in My Info to pay for this '
+                'order.',
+                style: AppTextStyles.body.copyWith(
+                  fontSize: 13,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            )
+          else
+            ...cards.map(
+              (PaymentCard card) => _PaymentOption(
+                card: card,
+                selected: card.id == selectedId,
+                onTap: () => onSelect(card.id),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PaymentOption extends StatelessWidget {
+  const _PaymentOption({
+    required this.card,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final PaymentCard card;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 20,
+              height: 20,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: selected
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.outline,
+                  width: 2,
+                ),
+              ),
+              child: selected
+                  ? Center(
+                      child: Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                    )
+                  : null,
+            ),
+            const SizedBox(width: 12),
+            Icon(
+              Icons.credit_card_rounded,
+              size: 20,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    card.shortLabel,
+                    style: AppTextStyles.body.copyWith(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    '${card.holder} · Expires ${card.expiry}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.caption.copyWith(fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _TotalCard extends StatelessWidget {
   const _TotalCard({
     required this.items,
@@ -557,10 +757,7 @@ class _SuccessDialog extends StatelessWidget {
               'Your order has been placed. We will contact you shortly. '
               'Your order number is ${order.id}',
               textAlign: TextAlign.center,
-              style: AppTextStyles.body.copyWith(
-                fontSize: 12.5,
-                height: 1.45,
-              ),
+              style: AppTextStyles.body.copyWith(fontSize: 12.5, height: 1.45),
             ),
             const SizedBox(height: 20),
             SizedBox(
