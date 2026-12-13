@@ -43,6 +43,11 @@ class GzDrawer extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             _DrawerItem(
+              icon: Icons.home_outlined,
+              label: 'Main page',
+              onTap: () => _go(context, Routes.home),
+            ),
+            _DrawerItem(
               icon: Icons.shopping_basket_outlined,
               label: 'Cart',
               badge: cartCount,
