@@ -443,38 +443,27 @@ class _DeliveryCardState extends State<_DeliveryCard> {
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 6),
-          Container(
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: _delivery,
-                isExpanded: true,
-                isDense: true,
-                icon: const Icon(Icons.expand_more_rounded, size: 20),
-                style: AppTextStyles.body.copyWith(fontSize: 13),
-                items: const <DropdownMenuItem<String>>[
-                  DropdownMenuItem<String>(
-                    value: 'Courier',
-                    child: Text('Courier — 0 ₸'),
-                  ),
-                  DropdownMenuItem<String>(
-                    value: 'Pickup',
-                    child: Text('Pickup — 0 ₸'),
-                  ),
-                ],
-                onChanged: (String? value) {
-                  if (value != null) {
-                    setState(() => _delivery = value);
-                  }
-                },
+          const SizedBox(height: 8),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _DeliveryOption(
+                  label: 'Courier — 0 ₸',
+                  icon: Icons.local_shipping_outlined,
+                  selected: _delivery == 'Courier',
+                  onTap: () => setState(() => _delivery = 'Courier'),
+                ),
               ),
-            ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _DeliveryOption(
+                  label: 'Pickup — 0 ₸',
+                  icon: Icons.storefront_outlined,
+                  selected: _delivery == 'Pickup',
+                  onTap: () => setState(() => _delivery = 'Pickup'),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 14),
           const Divider(height: 1),
@@ -550,6 +539,69 @@ class _DeliveryCardState extends State<_DeliveryCard> {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _DeliveryOption extends StatelessWidget {
+  const _DeliveryOption({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final Color foreground = selected
+        ? theme.colorScheme.onPrimary
+        : theme.colorScheme.onSurface;
+    final Color background = selected
+        ? theme.colorScheme.primary
+        : theme.colorScheme.surfaceContainerHighest;
+    final Color border = selected
+        ? theme.colorScheme.primary
+        : theme.colorScheme.outline;
+
+    return Material(
+      color: background,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          height: 46,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: border),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Icon(icon, size: 17, color: foreground),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: foreground,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
