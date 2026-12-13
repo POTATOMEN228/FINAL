@@ -31,7 +31,12 @@ class GzAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final ScaffoldState? scaffold = Scaffold.maybeOf(context);
     final bool hasDrawer = scaffold?.hasDrawer ?? false;
-    final bool canPop = onBack != null || Navigator.of(context).canPop();
+    // Check whether *this* page is the first one, not whether the navigator
+    // currently has something on top. A page kept alive underneath another
+    // route would otherwise see canPop == true and swap its menu for a back
+    // arrow while it is off-screen.
+    final bool isFirstRoute = ModalRoute.of(context)?.isFirst ?? true;
+    final bool canPop = onBack != null || !isFirstRoute;
     // A route opened directly by a deep link has no stack to pop and may not
     // own a drawer (cart, favorites...). Show Back there instead of a menu
     // button that would do nothing when tapped.
