@@ -10,6 +10,7 @@ import '../../models/cart_item.dart';
 import '../../models/order.dart';
 import '../../providers/orders_provider.dart';
 import '../../widgets/gz_app_bar.dart';
+import '../../widgets/product_image.dart';
 import '../../widgets/state_views.dart';
 
 class OrdersScreen extends StatelessWidget {
@@ -95,11 +96,13 @@ class _OrderCard extends StatelessWidget {
                 children: <Widget>[
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
-                    child: Image.asset(
-                      'assets/images/${item.product.image}.png',
+                    child: SizedBox(
                       width: 48,
                       height: 48,
-                      fit: BoxFit.cover,
+                      child: ProductImage(
+                        asset: 'assets/images/${item.product.image}.png',
+                        fit: BoxFit.contain,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),

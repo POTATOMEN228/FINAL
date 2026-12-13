@@ -10,6 +10,7 @@ import '../../providers/products_provider.dart';
 import '../../widgets/gz_app_bar.dart';
 import '../../widgets/gz_drawer.dart';
 import '../../widgets/product_card.dart';
+import '../../widgets/product_image.dart';
 import '../../widgets/section_title.dart';
 import '../../widgets/state_views.dart';
 
@@ -323,8 +324,8 @@ class _HeroSlide extends StatelessWidget {
                     bottom: 62,
                     child: Hero(
                       tag: 'hero-carousel-${product.id}',
-                      child: Image.asset(
-                        productImagePath(product),
+                      child: ProductImage(
+                        asset: productImagePath(product),
                         fit: BoxFit.contain,
                       ),
                     ),
@@ -482,18 +483,15 @@ class _CategoryTile extends StatelessWidget {
       onTap: onTap,
       child: Column(
         children: <Widget>[
-          Container(
+          SizedBox(
             width: width,
             height: width * 0.78,
-            decoration: BoxDecoration(
-              color: AppColors.imageSurface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.divider),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Image.asset(
-              'assets/images/$image.png',
-              fit: BoxFit.contain,
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: ProductImage(
+                asset: 'assets/images/$image.png',
+                fit: BoxFit.contain,
+              ),
             ),
           ),
           const SizedBox(height: 6),

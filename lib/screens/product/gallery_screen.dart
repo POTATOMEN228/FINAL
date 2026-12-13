@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../models/product.dart';
 import '../../providers/products_provider.dart';
+import '../../widgets/product_image.dart';
 
 /// Full-screen photo viewer ("Product photo 1/7").
 class GalleryScreen extends StatefulWidget {
@@ -87,9 +88,12 @@ class _GalleryScreenState extends State<GalleryScreen> {
                     itemCount: photos.length,
                     onPageChanged: (int value) => setState(() => _index = value),
                     itemBuilder: (BuildContext context, int index) => Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      child: Image.asset(
-                        'assets/images/${photos[index]}.png',
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 16,
+                        horizontal: 8,
+                      ),
+                      child: ProductImage(
+                        asset: 'assets/images/${photos[index]}.png',
                         fit: BoxFit.contain,
                       ),
                     ),
@@ -152,9 +156,12 @@ class _GalleryScreenState extends State<GalleryScreen> {
                         ),
                       ),
                       clipBehavior: Clip.antiAlias,
-                      child: Image.asset(
-                        'assets/images/${photos[index]}.png',
-                        fit: BoxFit.cover,
+                      child: Padding(
+                        padding: const EdgeInsets.all(6),
+                        child: ProductImage(
+                          asset: 'assets/images/${photos[index]}.png',
+                          fit: BoxFit.contain,
+                        ),
                       ),
                     ),
                   );

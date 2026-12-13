@@ -17,6 +17,7 @@ import '../../providers/orders_provider.dart';
 import '../../providers/payment_methods_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../widgets/gz_app_bar.dart';
+import '../../widgets/product_image.dart';
 import '../../widgets/state_views.dart';
 
 class CheckoutScreen extends StatefulWidget {
@@ -503,14 +504,14 @@ class _DeliveryCardState extends State<_DeliveryCard> {
               Container(
                 width: 96,
                 height: 84,
+                padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: theme.colorScheme.outline),
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: Image.asset(
-                  'assets/images/${first.product.image}.png',
-                  fit: BoxFit.cover,
+                child: ProductImage(
+                  asset: 'assets/images/${first.product.image}.png',
+                  fit: BoxFit.contain,
                 ),
               ),
               const SizedBox(width: 12),

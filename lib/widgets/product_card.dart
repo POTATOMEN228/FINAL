@@ -8,6 +8,7 @@ import '../core/theme/app_text_styles.dart';
 import '../core/utils/formatters.dart';
 import '../models/product.dart';
 import '../providers/favorites_provider.dart';
+import 'product_image.dart';
 import 'rating_stars.dart';
 
 String productImagePath(Product product) =>
@@ -42,12 +43,11 @@ class ProductCard extends StatelessWidget {
                 children: <Widget>[
                   Hero(
                     tag: 'product-image-${product.id}',
-                    child: Image.asset(
-                      productImagePath(product),
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const ColoredBox(
-                        color: AppColors.surfaceMuted,
-                        child: Icon(Icons.image_not_supported_outlined),
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: ProductImage(
+                        asset: productImagePath(product),
+                        fit: BoxFit.contain,
                       ),
                     ),
                   ),
@@ -184,11 +184,11 @@ class ProductGridCard extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: <Widget>[
-                    Image.asset(
-                      productImagePath(product),
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const ColoredBox(
-                        color: AppColors.surfaceMuted,
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: ProductImage(
+                        asset: productImagePath(product),
+                        fit: BoxFit.contain,
                       ),
                     ),
                     Positioned(

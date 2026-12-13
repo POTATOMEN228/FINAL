@@ -13,6 +13,7 @@ import '../../providers/products_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/reviews_provider.dart';
 import '../../widgets/gz_app_bar.dart';
+import '../../widgets/product_image.dart';
 import '../../widgets/rating_stars.dart';
 import '../../widgets/review_composer.dart';
 import '../../widgets/state_views.dart';
@@ -217,13 +218,9 @@ class _MyReviewCard extends StatelessWidget {
                     child: SizedBox(
                       width: 76,
                       height: 76,
-                      child: Image.asset(
-                        'assets/images/${review.productImage}.png',
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const ColoredBox(
-                          color: AppColors.surfaceMuted,
-                          child: Icon(Icons.image_not_supported_outlined),
-                        ),
+                      child: ProductImage(
+                        asset: 'assets/images/${review.productImage}.png',
+                        fit: BoxFit.contain,
                       ),
                     ),
                   ),
@@ -381,11 +378,12 @@ class _ReviewCardState extends State<_ReviewCard> {
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (BuildContext context, int index) => ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: Image.asset(
-                    'assets/images/${review.photos[index]}.png',
+                  child: SizedBox(
                     width: 76,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    child: ProductImage(
+                      asset: 'assets/images/${review.photos[index]}.png',
+                      fit: BoxFit.contain,
+                    ),
                   ),
                 ),
               ),

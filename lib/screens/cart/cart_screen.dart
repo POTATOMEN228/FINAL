@@ -11,6 +11,7 @@ import '../../models/cart_item.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../widgets/gz_app_bar.dart';
+import '../../widgets/product_image.dart';
 import '../../widgets/state_views.dart';
 
 class CartScreen extends StatelessWidget {
@@ -205,10 +206,10 @@ class _CartTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: Image.asset(
-                  'assets/images/${item.product.image}.png',
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                padding: const EdgeInsets.all(4),
+                child: ProductImage(
+                  asset: 'assets/images/${item.product.image}.png',
+                  fit: BoxFit.contain,
                 ),
               ),
               const SizedBox(width: 14),

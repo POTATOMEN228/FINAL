@@ -18,9 +18,6 @@ abstract final class AppColors {
   static const Color surface = Color(0xFFFFFFFF);
   static const Color surfaceMuted = Color(0xFFEFEFEF);
 
-  /// Product photos are exported on a flat #F5F5F5 canvas, so every image
-  /// well uses the same colour and the PNG edges disappear into the layout.
-  static const Color imageSurface = Color(0xFFF5F5F5);
   static const Color divider = Color(0xFFE6E8EE);
   static const Color grey = Color(0xFF333F48);
 

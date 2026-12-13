@@ -16,6 +16,7 @@ import '../../providers/profile_provider.dart';
 import '../../providers/reviews_provider.dart';
 import '../../widgets/gz_app_bar.dart';
 import '../../widgets/product_card.dart';
+import '../../widgets/product_image.dart';
 import '../../widgets/rating_stars.dart';
 import '../../widgets/review_composer.dart';
 import '../../widgets/state_views.dart';
@@ -599,15 +600,11 @@ class _MosaicTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Widget image = ColoredBox(
-      color: AppColors.imageSurface,
-      child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: Image.asset(
-          'assets/images/$name.png',
-          fit: BoxFit.contain,
-          errorBuilder: (_, _, _) => const SizedBox.shrink(),
-        ),
+    final Widget image = Padding(
+      padding: const EdgeInsets.all(4),
+      child: ProductImage(
+        asset: 'assets/images/$name.png',
+        fit: BoxFit.contain,
       ),
     );
     return GestureDetector(
