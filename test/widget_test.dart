@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gz_store/core/router/app_router.dart';
+import 'package:gz_store/core/utils/share_text.dart';
 import 'package:gz_store/models/payment_card.dart';
 import 'package:gz_store/models/product.dart';
 import 'package:gz_store/models/review.dart';
@@ -57,6 +58,28 @@ void main() {
       expect(resolveDeepLink(Uri.parse('gz://favorites')), '/favorites');
       expect(resolveDeepLink(Uri.parse('https://gz.store/cart')), '/cart');
       expect(resolveDeepLink(Uri.parse('gz://unknown')), isNull);
+    });
+  });
+
+  group('product share payload', () {
+    test('builds a public link the router resolves as a deep link', () {
+      expect(productShareUrl('12'), 'https://gz.store/product/12');
+      expect(resolveDeepLink(Uri.parse(productShareUrl('12'))), '/product/12');
+    });
+
+    test('includes the product name, price and link', () {
+      const Product product = Product(
+        id: '7',
+        title: 'XP-Pen Deco',
+        category: ProductCategory.tablets,
+        price: 24818.19,
+        image: 'p_tablet',
+      );
+
+      expect(
+        productShareText(product),
+        'XP-Pen Deco — 24 818.19 ₸\nhttps://gz.store/product/7',
+      );
     });
   });
 

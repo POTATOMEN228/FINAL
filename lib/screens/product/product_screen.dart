@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/auth_guard.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/share_text.dart';
 import '../../models/product.dart';
 import '../../models/review.dart';
 import '../../providers/cart_provider.dart';
@@ -97,6 +100,12 @@ class ProductScreen extends StatelessWidget {
                 photos: photos,
                 heroTag: 'product-image-${product.id}',
                 onOpen: () => context.push(Routes.gallery(product.id)),
+              ),
+              // Anyone — guest or signed in — can share a listing.
+              Positioned(
+                left: 14,
+                top: 14,
+                child: _ShareButton(product: product),
               ),
               Positioned(
                 right: 14,
@@ -287,6 +296,78 @@ class ProductScreen extends StatelessWidget {
           _ProductReviewsSection(product: product),
           const SizedBox(height: 28),
         ],
+      ),
+    );
+  }
+}
+
+/// Opens the native share sheet with the product's name, price and link.
+/// Guests can use it too: sharing never asks for an account. If the platform
+/// cannot show a share sheet, the link is copied to the clipboard instead.
+class _ShareButton extends StatelessWidget {
+  const _ShareButton({required this.product});
+
+  final Product product;
+
+  Future<void> _share(BuildContext context) async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final String link = productShareUrl(product.id);
+    final RenderBox? box = context.findRenderObject() as RenderBox?;
+    try {
+      final ShareResult result = await SharePlus.instance.share(
+        ShareParams(
+          text: productShareText(product),
+          subject: product.title,
+          sharePositionOrigin: box == null
+              ? null
+              : box.localToGlobal(Offset.zero) & box.size,
+        ),
+      );
+      if (result.status == ShareResultStatus.unavailable) {
+        await _copyLink(messenger, link);
+      }
+    } catch (_) {
+      await _copyLink(messenger, link);
+    }
+  }
+
+  Future<void> _copyLink(ScaffoldMessengerState messenger, String link) async {
+    await Clipboard.setData(ClipboardData(text: link));
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          duration: Duration(milliseconds: 1600),
+          content: Text('Link copied to clipboard'),
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Share',
+      child: GestureDetector(
+        onTap: () => _share(context),
+        child: Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.9),
+            shape: BoxShape.circle,
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.12),
+                blurRadius: 8,
+              ),
+            ],
+          ),
+          child: const Icon(
+            Icons.share,
+            size: 16,
+            color: AppColors.textPrimary,
+          ),
+        ),
       ),
     );
   }
