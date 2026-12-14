@@ -16,6 +16,7 @@ class Review {
     this.avatar = 'avatar_default',
     this.avatarPath = '',
     this.photos = const <String>[],
+    this.photoPaths = const <String>[],
     this.isVerified = true,
   });
 
@@ -35,12 +36,20 @@ class Review {
 
   final String avatar;
   final String avatarPath;
+
+  /// Bundled photo names (without the extension) used by the sample reviews.
   final List<String> photos;
+
+  /// Photos the shopper attached, stored as files in the app documents folder.
+  final List<String> photoPaths;
+
   final bool isVerified;
 
   factory Review.fromJson(Map<String, dynamic> json) {
     final List<dynamic> rawPhotos =
         (json['photos'] as List<dynamic>?) ?? const <dynamic>[];
+    final List<dynamic> rawPhotoPaths =
+        (json['photoPaths'] as List<dynamic>?) ?? const <dynamic>[];
     return Review(
       id: '${json['id'] ?? ''}',
       author: (json['author'] ?? 'Customer') as String,
@@ -54,6 +63,9 @@ class Review {
       avatar: (json['avatar'] ?? 'avatar_default') as String,
       avatarPath: '${json['avatarPath'] ?? ''}',
       photos: rawPhotos.map((dynamic e) => '$e').toList(growable: false),
+      photoPaths: rawPhotoPaths
+          .map((dynamic e) => '$e')
+          .toList(growable: false),
       isVerified: json['isVerified'] != false,
     );
   }
@@ -71,6 +83,7 @@ class Review {
     'avatar': avatar,
     'avatarPath': avatarPath,
     'photos': photos,
+    'photoPaths': photoPaths,
     'isVerified': isVerified,
   };
 }

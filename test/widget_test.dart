@@ -120,6 +120,7 @@ void main() {
           productTitle: 'Deco Pro MW',
           productImage: 'hero_deco',
           userKey: 'nu***@example.com',
+          photoPaths: <String>['/tmp/gz_review_1.jpg'],
         ),
       );
 
@@ -133,12 +134,45 @@ void main() {
       final ReviewsProvider restored = ReviewsProvider();
       expect(restored.all, hasLength(1));
       expect(restored.all.single.productTitle, 'Deco Pro MW');
+      expect(restored.all.single.photoPaths, <String>['/tmp/gz_review_1.jpg']);
       expect(
         restored.byUser('nu***@example.com').single.text,
         'Comfortable pen.',
       );
       expect(restored.forProduct('9'), hasLength(4));
     });
+
+    test(
+      'review JSON keeps uploaded photo paths and stays backward compatible',
+      () {
+        const Review review = Review(
+          id: 'r2',
+          author: 'You',
+          rating: 5,
+          date: 'today',
+          text: 'Great tablet.',
+          photoPaths: <String>[
+            '/data/gz_review_a.jpg',
+            '/data/gz_review_b.jpg',
+          ],
+        );
+
+        final Review restored = Review.fromJson(review.toJson());
+        expect(restored.photoPaths, hasLength(2));
+        expect(restored.photoPaths.first, '/data/gz_review_a.jpg');
+
+        // Older saved reviews have no photoPaths entry at all.
+        final Review legacy = Review.fromJson(<String, dynamic>{
+          'id': 'r3',
+          'author': 'You',
+          'rating': 4,
+          'date': 'yesterday',
+          'text': 'Still works.',
+        });
+        expect(legacy.photoPaths, isEmpty);
+        expect(legacy.photos, isEmpty);
+      },
+    );
   });
 
   group('PaymentCard', () {

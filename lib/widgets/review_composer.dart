@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../core/router/routes.dart';
@@ -6,6 +9,7 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/app_text_styles.dart';
 import '../core/utils/auth_guard.dart';
 import '../core/utils/formatters.dart';
+import '../core/utils/picked_image_storage.dart';
 import '../models/product.dart';
 import '../models/review.dart';
 import '../providers/profile_provider.dart';
@@ -15,10 +19,7 @@ import '../providers/reviews_provider.dart';
 ///
 /// Guests are sent through the usual sign-in gate first. Returns `true` when
 /// a review was submitted, so the caller can show a confirmation.
-Future<bool> showReviewComposer(
-  BuildContext context,
-  Product product,
-) async {
+Future<bool> showReviewComposer(BuildContext context, Product product) async {
   final ProfileProvider profile = context.read<ProfileProvider>();
   if (!profile.isSignedIn) {
     await ensureSignedIn(context, next: Routes.product(product.id));
@@ -46,9 +47,15 @@ class _ReviewComposer extends StatefulWidget {
 }
 
 class _ReviewComposerState extends State<_ReviewComposer> {
+  /// Matches the most photos a marketplace review usually shows.
+  static const int _maxPhotos = 5;
+
   final TextEditingController _text = TextEditingController();
+  final List<String> _photos = <String>[];
   int _rating = 5;
   bool _showError = false;
+  bool _pickingPhotos = false;
+  bool _submitting = false;
 
   @override
   void dispose() {
@@ -56,10 +63,66 @@ class _ReviewComposerState extends State<_ReviewComposer> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _pickPhotos() async {
+    if (_pickingPhotos) {
+      return;
+    }
+    final int remaining = _maxPhotos - _photos.length;
+    if (remaining <= 0) {
+      _showMessage('You can add up to $_maxPhotos photos.');
+      return;
+    }
+
+    _pickingPhotos = true;
+    try {
+      final List<XFile> picked = await ImagePicker().pickMultiImage(
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 88,
+        limit: remaining,
+      );
+      if (!mounted || picked.isEmpty) {
+        return;
+      }
+      setState(() {
+        for (final XFile file in picked.take(remaining)) {
+          if (!_photos.contains(file.path)) {
+            _photos.add(file.path);
+          }
+        }
+      });
+      if (picked.length > remaining) {
+        _showMessage('Only the first $remaining photo(s) were added.');
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        _showMessage('Could not add photos: $error');
+      }
+    } finally {
+      _pickingPhotos = false;
+    }
+  }
+
+  void _removePhoto(int index) {
+    setState(() => _photos.removeAt(index));
+  }
+
+  Future<void> _submit() async {
+    if (_submitting) {
+      return;
+    }
     final String text = _text.text.trim();
     if (text.length < 4) {
       setState(() => _showError = true);
+      return;
+    }
+
+    setState(() => _submitting = true);
+    final List<String> photoPaths = <String>[];
+    for (final String path in _photos) {
+      photoPaths.add(await persistPickedImage(path, prefix: 'gz_review_'));
+    }
+    if (!mounted) {
       return;
     }
 
@@ -68,9 +131,7 @@ class _ReviewComposerState extends State<_ReviewComposer> {
     context.read<ReviewsProvider>().add(
       Review(
         id: 'r_${now.microsecondsSinceEpoch}',
-        author: profile.profile.name.isEmpty
-            ? 'You'
-            : profile.profile.name,
+        author: profile.profile.name.isEmpty ? 'You' : profile.profile.name,
         rating: _rating,
         date: formatDate(now),
         text: text,
@@ -80,9 +141,16 @@ class _ReviewComposerState extends State<_ReviewComposer> {
         userKey: profile.profile.accountId,
         avatar: profile.profile.avatar,
         avatarPath: profile.profile.avatarPath,
+        photoPaths: photoPaths,
       ),
     );
     Navigator.of(context).pop(true);
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -91,9 +159,7 @@ class _ReviewComposerState extends State<_ReviewComposer> {
     final String author = context.watch<ProfileProvider>().profile.name;
 
     return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(context).bottom,
-      ),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
@@ -124,9 +190,7 @@ class _ReviewComposerState extends State<_ReviewComposer> {
                     tooltip: '${index + 1} star${index == 0 ? '' : 's'}',
                     onPressed: () => setState(() => _rating = index + 1),
                     icon: Icon(
-                      filled
-                          ? Icons.star_rounded
-                          : Icons.star_outline_rounded,
+                      filled ? Icons.star_rounded : Icons.star_outline_rounded,
                       color: AppColors.accentOrange,
                       size: 34,
                     ),
@@ -151,6 +215,47 @@ class _ReviewComposerState extends State<_ReviewComposer> {
                       : null,
                 ),
               ),
+              const SizedBox(height: 4),
+              Row(
+                children: <Widget>[
+                  OutlinedButton.icon(
+                    onPressed: _photos.length >= _maxPhotos
+                        ? null
+                        : _pickPhotos,
+                    icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+                    label: Text(
+                      _photos.isEmpty
+                          ? 'Add photos'
+                          : 'Add photos (${_photos.length}/$_maxPhotos)',
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Up to $_maxPhotos photos of the product.',
+                      style: AppTextStyles.caption.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (_photos.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 96,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _photos.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 10),
+                    itemBuilder: (BuildContext context, int index) =>
+                        _PhotoPreview(
+                          path: _photos[index],
+                          onRemove: () => _removePhoto(index),
+                        ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 8),
               Text(
                 'Posted as ${author.isEmpty ? 'You' : author}',
@@ -160,15 +265,74 @@ class _ReviewComposerState extends State<_ReviewComposer> {
               ),
               const SizedBox(height: 16),
               FilledButton(
-                onPressed: _submit,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 50),
-                ),
-                child: const Text('Publish review'),
+                onPressed: _submitting ? null : _submit,
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 50)),
+                child: Text(_submitting ? 'Publishing…' : 'Publish review'),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A picked photo with a remove badge, shown before the review is published.
+class _PhotoPreview extends StatelessWidget {
+  const _PhotoPreview({required this.path, required this.onRemove});
+
+  final String path;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+
+    return SizedBox(
+      width: 92,
+      height: 92,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: <Widget>[
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: ColoredBox(
+                color: theme.colorScheme.surfaceContainerHighest,
+                child: Image.file(
+                  File(path),
+                  fit: BoxFit.cover,
+                  errorBuilder:
+                      (BuildContext context, Object error, StackTrace? stack) =>
+                          Icon(
+                            Icons.broken_image_outlined,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 3,
+            right: 3,
+            child: Material(
+              color: theme.colorScheme.surface,
+              shape: const CircleBorder(),
+              elevation: 2,
+              child: IconButton(
+                tooltip: 'Remove photo',
+                onPressed: onRemove,
+                iconSize: 16,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 28,
+                  height: 28,
+                ),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

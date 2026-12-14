@@ -44,9 +44,9 @@ class _ProductReviewsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final Product? product = context.watch<ProductsProvider>().byId(productId);
     final ProfileProvider profile = context.watch<ProfileProvider>();
-    final List<Review> reviews = context
-        .watch<ReviewsProvider>()
-        .forProduct(productId);
+    final List<Review> reviews = context.watch<ReviewsProvider>().forProduct(
+      productId,
+    );
     final bool signedIn = profile.isSignedIn;
 
     return Scaffold(
@@ -126,9 +126,7 @@ class _ProductReviewsView extends StatelessWidget {
     if (saved && context.mounted) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('Review published')),
-        );
+        ..showSnackBar(const SnackBar(content: Text('Review published')));
     }
   }
 }
@@ -150,8 +148,7 @@ class _MyReviewsView extends StatelessWidget {
           title: 'Sign in to see your reviews',
           message: 'Reviews you write are saved to your account.',
           actionLabel: 'Sign in',
-          onAction: () =>
-              context.push(Routes.signInWith(next: Routes.reviews)),
+          onAction: () => context.push(Routes.signInWith(next: Routes.reviews)),
         ),
       );
     }
@@ -162,8 +159,7 @@ class _MyReviewsView extends StatelessWidget {
           ? EmptyView(
               icon: Icons.rate_review_outlined,
               title: 'No reviews yet',
-              message:
-                  'Reviews you write under a product will appear here.',
+              message: 'Reviews you write under a product will appear here.',
               actionLabel: 'Browse catalog',
               onAction: () => context.go(Routes.catalog),
             )
@@ -241,10 +237,7 @@ class _MyReviewCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        RatingStars(
-                          rating: review.rating.toDouble(),
-                          size: 16,
-                        ),
+                        RatingStars(rating: review.rating.toDouble(), size: 16),
                         const SizedBox(height: 2),
                         Text(
                           review.date,
@@ -268,6 +261,11 @@ class _MyReviewCard extends StatelessWidget {
                   height: 1.45,
                 ),
               ),
+              if (review.photos.isNotEmpty ||
+                  review.photoPaths.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 10),
+                _ReviewPhotos(review: review, size: 64),
+              ],
             ],
           ),
         ),
@@ -369,25 +367,11 @@ class _ReviewCardState extends State<_ReviewCard> {
                 ),
               ),
             ),
-          if (review.photos.isNotEmpty)
-            SizedBox(
-              height: 58,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: review.photos.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (BuildContext context, int index) => ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: SizedBox(
-                    width: 76,
-                    child: ProductImage(
-                      asset: 'assets/images/${review.photos[index]}.png',
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          if (review.photos.isNotEmpty ||
+              review.photoPaths.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 10),
+            _ReviewPhotos(review: review),
+          ],
         ],
       ),
     );
@@ -395,6 +379,58 @@ class _ReviewCardState extends State<_ReviewCard> {
 
   /// Short reviews should not show a "Read more" control that does nothing.
   bool _needsReadMore(String text) => text.length > 140;
+}
+
+/// Horizontally scrollable thumbnails for a review: bundled sample photos
+/// first, then the shopper's own uploads.
+class _ReviewPhotos extends StatelessWidget {
+  const _ReviewPhotos({required this.review, this.size = 76});
+
+  final Review review;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final int assetCount = review.photos.length;
+    final int count = assetCount + review.photoPaths.length;
+    if (count == 0) {
+      return const SizedBox.shrink();
+    }
+
+    return SizedBox(
+      height: size,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: count,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (BuildContext context, int index) {
+          final Widget child = index < assetCount
+              ? ProductImage(
+                  asset: 'assets/images/${review.photos[index]}.png',
+                  fit: BoxFit.contain,
+                )
+              : Image.file(
+                  File(review.photoPaths[index - assetCount]),
+                  fit: BoxFit.cover,
+                  errorBuilder:
+                      (BuildContext context, Object error, StackTrace? stack) =>
+                          ColoredBox(
+                            color: theme.colorScheme.surfaceContainerHighest,
+                            child: Icon(
+                              Icons.broken_image_outlined,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                );
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(width: size, height: size, child: child),
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _ReviewAvatar extends StatelessWidget {
