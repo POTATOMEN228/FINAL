@@ -243,19 +243,24 @@ Widget _sharedAxis(
   );
 }
 
-/// Turns `gz://product/12` (and `https://gz.store/product/12`) into a
-/// location the router understands.
+/// Turns `narxoz://store/product/12`, `gz://product/12` and
+/// `https://gz.store/product/12` into a location the router understands.
 String? resolveDeepLink(Uri uri) {
   final bool isAppScheme = uri.scheme == 'gz';
+  // Campus scheme used by the course brief: narxoz://store/product/12
+  final bool isCampusScheme = uri.scheme == 'narxoz' && uri.host == 'store';
   final bool isWeb =
       (uri.scheme == 'https' || uri.scheme == 'http') &&
       (uri.host == 'gz.store' || uri.host == 'gz.shop');
-  if (!isAppScheme && !isWeb) {
+  if (!isAppScheme && !isCampusScheme && !isWeb) {
     return null;
   }
 
   final List<String> segments = <String>[
-    if (uri.host.isNotEmpty && uri.host != 'gz.store' && uri.host != 'gz.shop')
+    if (!isCampusScheme &&
+        uri.host.isNotEmpty &&
+        uri.host != 'gz.store' &&
+        uri.host != 'gz.shop')
       uri.host,
     ...uri.pathSegments.where((String e) => e.isNotEmpty),
   ];

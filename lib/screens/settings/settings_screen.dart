@@ -80,9 +80,12 @@ class SettingsScreen extends StatelessWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.link_rounded, color: AppColors.primary),
-            title: Text('Open gz://product/1', style: AppTextStyles.body),
+            title: Text(
+              'Open narxoz://store/product/1',
+              style: AppTextStyles.body,
+            ),
             subtitle: Text(
-              'Test a link from a browser or terminal',
+              'gz://product/1 and https://gz.store/product/1 work too',
               style: AppTextStyles.caption,
             ),
             onTap: () => context.push(Routes.product('1')),

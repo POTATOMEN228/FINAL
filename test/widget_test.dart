@@ -59,6 +59,20 @@ void main() {
       expect(resolveDeepLink(Uri.parse('https://gz.store/cart')), '/cart');
       expect(resolveDeepLink(Uri.parse('gz://unknown')), isNull);
     });
+
+    test('maps the narxoz campus scheme to in-app locations', () {
+      expect(
+        resolveDeepLink(Uri.parse('narxoz://store/product/12')),
+        '/product/12',
+      );
+      expect(resolveDeepLink(Uri.parse('narxoz://store/cart')), '/cart');
+      expect(
+        resolveDeepLink(Uri.parse('narxoz://store/favorites')),
+        '/favorites',
+      );
+      expect(resolveDeepLink(Uri.parse('narxoz://other/product/12')), isNull);
+      expect(resolveDeepLink(Uri.parse('narxoz://store/unknown')), isNull);
+    });
   });
 
   group('product share payload', () {

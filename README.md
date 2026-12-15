@@ -124,9 +124,10 @@ main() ──read token──▶ AuthStatus
 
 ## Deep links
 
-Registered in `AndroidManifest.xml`:
+Registered in `AndroidManifest.xml` (and `Info.plist` on iOS):
 
 ```
+narxoz://store/product/1
 gz://product/1
 https://gz.store/product/1
 ```
@@ -134,6 +135,7 @@ https://gz.store/product/1
 Test it on a connected device:
 
 ```bash
+adb shell am start -a android.intent.action.VIEW -d "narxoz://store/product/2"
 adb shell am start -a android.intent.action.VIEW -d "gz://product/2"
 ```
 

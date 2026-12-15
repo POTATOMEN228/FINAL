@@ -28,11 +28,12 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
 
-            <!-- Deep links: gz://product/1 -->
+            <!-- Deep links: narxoz://store/product/1 and gz://product/1 -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="narxoz" android:host="store" />
                 <data android:scheme="gz" />
             </intent-filter>
 
