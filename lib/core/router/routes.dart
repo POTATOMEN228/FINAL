@@ -1,5 +1,4 @@
 /// Every location used by `GoRouter` in one place, so widgets never
-/// hard-code strings.
 abstract final class Routes {
   static const String home = '/';
   static const String welcome = '/welcome';

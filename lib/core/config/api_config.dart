@@ -1,7 +1,3 @@
-/// Endpoints used by the store.
-///
-/// The catalog is a real HTTPS JSON endpoint (GitHub Pages / raw CDN).
-/// Override it without touching code:
 ///   flutter run --dart-define=GZ_API_BASE=https://my.api/v1
 abstract final class ApiConfig {
   static const String baseUrl = String.fromEnvironment(

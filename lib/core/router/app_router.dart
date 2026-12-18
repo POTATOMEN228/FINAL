@@ -26,7 +26,7 @@ import 'routes.dart';
 ///
 /// [auth] is both the redirect source and the router's `refreshListenable`,
 /// so signing in, continuing as a guest or signing out re-runs the guard
-/// without any manual navigation.
+/// without any manual navigation
 GoRouter buildRouter({required ProfileProvider auth}) {
   return GoRouter(
     initialLocation: Routes.home,
