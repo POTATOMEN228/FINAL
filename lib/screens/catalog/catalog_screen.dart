@@ -5,10 +5,13 @@ import 'package:provider/provider.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/utils/offline_feedback.dart';
 import '../../models/product.dart';
 import '../../providers/products_provider.dart';
+import '../../services/connectivity_service.dart';
 import '../../widgets/gz_app_bar.dart';
 import '../../widgets/gz_drawer.dart';
+import '../../widgets/offline_views.dart';
 import '../../widgets/product_card.dart';
 import '../../widgets/state_views.dart';
 
@@ -37,6 +40,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   @override
   Widget build(BuildContext context) {
     final ProductsProvider catalog = context.watch<ProductsProvider>();
+    final ConnectivityService connectivity = context.watch<ConnectivityService>();
 
     return Scaffold(
       appBar: const GzAppBar(),
@@ -45,20 +49,36 @@ class _CatalogScreenState extends State<CatalogScreen> {
         children: <Widget>[
           const _CatalogBanner(),
           _FilterBar(catalog: catalog),
-          Expanded(child: _buildBody(catalog)),
+          Expanded(child: _buildBody(catalog, connectivity)),
         ],
       ),
     );
   }
 
-  Widget _buildBody(ProductsProvider catalog) {
-    if (catalog.status == CatalogStatus.loading) {
+  Widget _buildBody(ProductsProvider catalog, ConnectivityService connectivity) {
+    final bool offline = connectivity.isOffline;
+    void retry() {
+      retryOnlineContent(context, reload: catalog.retry);
+    }
+
+    if (offline && !catalog.hasData) {
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          child: OfflinePlaceholderCard(
+            message: 'No internet connection. Unable to load products.',
+            onRetry: retry,
+          ),
+        ),
+      );
+    }
+    if (catalog.status == CatalogStatus.loading && !catalog.hasData) {
       return const LoadingView();
     }
-    if (catalog.status == CatalogStatus.error) {
+    if (catalog.status == CatalogStatus.error && !catalog.hasData) {
       return ErrorView(
         message: catalog.errorMessage ?? 'Check your connection.',
-        onRetry: catalog.retry,
+        onRetry: retry,
       );
     }
     final List<Product> products = catalog.visibleProducts;
@@ -74,8 +94,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
       );
     }
 
-    return RefreshIndicator(
-      onRefresh: catalog.retry,
+    final bool showSavedNotice =
+        offline || catalog.fromCache || catalog.errorMessage != null;
+    final Widget list = RefreshIndicator(
+      onRefresh: () => retryOnlineContent(context, reload: catalog.retry),
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         itemCount: products.length,
@@ -83,6 +105,23 @@ class _CatalogScreenState extends State<CatalogScreen> {
         itemBuilder: (BuildContext context, int index) =>
             ProductCard(product: products[index]),
       ),
+    );
+    if (!showSavedNotice) {
+      return list;
+    }
+    return Column(
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: OfflineNotice(
+            message: offline
+                ? "You're offline. Showing saved catalog data."
+                : "Couldn't refresh the catalog. Showing saved data.",
+            onRetry: retry,
+          ),
+        ),
+        Expanded(child: list),
+      ],
     );
   }
 }

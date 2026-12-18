@@ -8,6 +8,7 @@ import 'package:provider/single_child_widget.dart';
 
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'core/utils/offline_feedback.dart';
 import 'providers/favorites_provider.dart';
 import 'providers/addresses_provider.dart';
 import 'providers/orders_provider.dart';
@@ -17,6 +18,7 @@ import 'providers/profile_provider.dart';
 import 'providers/reviews_provider.dart';
 import 'providers/theme_provider.dart';
 import 'providers/cart_provider.dart';
+import 'services/connectivity_service.dart';
 
 class GzApp extends StatefulWidget {
   const GzApp({super.key});
@@ -93,6 +95,53 @@ class _GzAppState extends State<GzApp> {
       locale: const Locale('en', 'US'),
       supportedLocales: const <Locale>[Locale('en', 'US')],
       routerConfig: _router,
+      builder: (BuildContext context, Widget? child) {
+        final ConnectivityService connectivity =
+            context.watch<ConnectivityService>();
+        final ThemeData theme = Theme.of(context);
+        return Column(
+          children: <Widget>[
+            if (connectivity.isOffline)
+              Material(
+                color: theme.colorScheme.primary,
+                child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+                    child: Row(
+                      children: <Widget>[
+                        Icon(
+                          Icons.wifi_off_rounded,
+                          size: 18,
+                          color: theme.colorScheme.onPrimary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            "You're offline — showing saved data where available.",
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => recheckConnectivity(context),
+                          style: TextButton.styleFrom(
+                            foregroundColor: theme.colorScheme.onPrimary,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            Expanded(child: child ?? const SizedBox.shrink()),
+          ],
+        );
+      },
     );
   }
 }
@@ -106,8 +155,13 @@ List<SingleChildWidget> buildProviders({
     ChangeNotifierProvider<ThemeProvider>(
       create: (_) => ThemeProvider(isDark: isDark),
     ),
+    ChangeNotifierProvider<ConnectivityService>(
+      create: (_) => ConnectivityService(),
+    ),
     ChangeNotifierProvider<ProductsProvider>(
-      create: (_) => ProductsProvider(),
+      create: (BuildContext context) => ProductsProvider(
+        connectivity: context.read<ConnectivityService>(),
+      ),
     ),
     ChangeNotifierProvider<CartProvider>(create: (_) => CartProvider()),
     ChangeNotifierProvider<FavoritesProvider>(

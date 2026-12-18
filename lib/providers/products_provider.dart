@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/product.dart';
 import '../services/catalog_repository.dart';
+import '../services/connectivity_service.dart';
 import '../services/local_storage.dart';
 
 enum CatalogStatus { idle, loading, success, error }
@@ -26,10 +27,17 @@ enum CatalogSort {
 ///   error        -> message + Retry
 ///   success      -> feed (possibly empty -> empty state)
 class ProductsProvider extends ChangeNotifier {
-  ProductsProvider({CatalogRepository? repository})
-    : _repository = repository ?? CatalogRepository();
+  ProductsProvider({
+    CatalogRepository? repository,
+    this.connectivity,
+  }) : _repository = repository ?? CatalogRepository() {
+    connectivity?.addListener(_handleConnectivityChange);
+  }
 
   final CatalogRepository _repository;
+  final ConnectivityService? connectivity;
+
+  bool _disposed = false;
 
   CatalogStatus _status = CatalogStatus.idle;
   String? _errorMessage;
@@ -157,14 +165,36 @@ class ProductsProvider extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
 
+    if (connectivity != null) {
+      final bool online = await connectivity!.ensureChecked();
+      if (!online) {
+        _fromCache = _products.isNotEmpty;
+        if (_products.isEmpty) {
+          _status = CatalogStatus.error;
+          _errorMessage =
+              'No internet connection. Check your network and try again.';
+        } else {
+          _status = CatalogStatus.success;
+          _errorMessage = 'No internet connection. Showing saved catalog.';
+        }
+        notifyListeners();
+        return;
+      }
+    }
+
     try {
       final CatalogSnapshot snapshot = await _repository.fetch();
       _apply(snapshot, fromCache: false);
     } on CatalogException catch (error) {
       _errorMessage = error.message;
-      _fromCache = false;
       if (_products.isEmpty) {
+        _fromCache = false;
         _status = CatalogStatus.error;
+      } else {
+        // Keep the cached products usable, but mark them as saved/stale so the
+        // UI never presents them as freshly loaded live content.
+        _fromCache = true;
+        _status = CatalogStatus.success;
       }
       notifyListeners();
     } finally {
@@ -172,6 +202,17 @@ class ProductsProvider extends ChangeNotifier {
         _status = CatalogStatus.success;
       }
       notifyListeners();
+    }
+  }
+
+  void _handleConnectivityChange() {
+    if (_disposed || connectivity == null) {
+      return;
+    }
+    if (connectivity!.isOnline &&
+        (_status == CatalogStatus.error ||
+            (_products.isNotEmpty && (_fromCache || _errorMessage != null)))) {
+      unawaited(load(force: true));
     }
   }
 
@@ -240,6 +281,8 @@ class ProductsProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    connectivity?.removeListener(_handleConnectivityChange);
     _debounce?.cancel();
     super.dispose();
   }

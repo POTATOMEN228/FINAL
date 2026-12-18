@@ -9,11 +9,14 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/app_text_styles.dart';
 import '../core/utils/auth_guard.dart';
 import '../core/utils/formatters.dart';
+import '../core/utils/offline_feedback.dart';
 import '../core/utils/picked_image_storage.dart';
 import '../models/product.dart';
 import '../models/review.dart';
 import '../providers/profile_provider.dart';
 import '../providers/reviews_provider.dart';
+import '../services/connectivity_service.dart';
+import 'offline_views.dart';
 
 /// Opens the review composer for [product].
 ///
@@ -75,6 +78,16 @@ class _ReviewComposerState extends State<_ReviewComposer> {
 
     _pickingPhotos = true;
     try {
+      if (!await requireOnline(
+        context,
+        message:
+            'No internet connection. Connect to the internet to add photos.',
+      )) {
+        return;
+      }
+      if (!mounted) {
+        return;
+      }
       final List<XFile> picked = await ImagePicker().pickMultiImage(
         maxWidth: 1600,
         maxHeight: 1600,
@@ -116,8 +129,21 @@ class _ReviewComposerState extends State<_ReviewComposer> {
       setState(() => _showError = true);
       return;
     }
-
     setState(() => _submitting = true);
+    if (!await requireOnline(
+      context,
+      message:
+          'No internet connection. Connect to the internet to publish your review.',
+    )) {
+      if (mounted) {
+        setState(() => _submitting = false);
+      }
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+
     final List<String> photoPaths = <String>[];
     for (final String path in _photos) {
       photoPaths.add(await persistPickedImage(path, prefix: 'gz_review_'));
@@ -157,6 +183,7 @@ class _ReviewComposerState extends State<_ReviewComposer> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final String author = context.watch<ProfileProvider>().profile.name;
+    final bool offline = context.watch<ConnectivityService>().isOffline;
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -182,6 +209,13 @@ class _ReviewComposerState extends State<_ReviewComposer> {
                 style: AppTextStyles.caption,
               ),
               const SizedBox(height: 18),
+              if (offline) ...<Widget>[
+                const OfflineNotice(
+                  message:
+                      'You are offline. Connect to the internet to publish a review or add photos.',
+                ),
+                const SizedBox(height: 12),
+              ],
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List<Widget>.generate(5, (int index) {

@@ -9,6 +9,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/auth_guard.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/offline_feedback.dart';
 import '../../core/utils/share_text.dart';
 import '../../models/product.dart';
 import '../../models/review.dart';
@@ -17,7 +18,9 @@ import '../../providers/favorites_provider.dart';
 import '../../providers/products_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/reviews_provider.dart';
+import '../../services/connectivity_service.dart';
 import '../../widgets/gz_app_bar.dart';
+import '../../widgets/offline_views.dart';
 import '../../widgets/product_card.dart';
 import '../../widgets/product_image.dart';
 import '../../widgets/rating_stars.dart';
@@ -63,20 +66,39 @@ class ProductScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final ProductsProvider catalog = context.watch<ProductsProvider>();
     final ReviewsProvider userReviews = context.watch<ReviewsProvider>();
+    final ConnectivityService connectivity = context.watch<ConnectivityService>();
     final Product? product = catalog.byId(productId);
 
     if (product == null) {
+      final bool offline = connectivity.isOffline;
       return Scaffold(
         appBar: const GzAppBar(),
-        body: EmptyView(
-          icon: Icons.inventory_2_outlined,
-          title: 'Product not found',
-          message: catalog.isLoading
-              ? 'The catalog is still loading…'
-              : 'This listing may no longer be available.',
-          actionLabel: catalog.isLoading ? null : 'Browse catalog',
-          onAction: () => context.go(Routes.catalog),
-        ),
+        body: offline && !catalog.hasData
+            ? Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 24,
+                  ),
+                  child: OfflinePlaceholderCard(
+                    message:
+                        'No internet connection. Unable to load this product.',
+                    onRetry: () => retryOnlineContent(
+                      context,
+                      reload: catalog.retry,
+                    ),
+                  ),
+                ),
+              )
+            : EmptyView(
+                icon: Icons.inventory_2_outlined,
+                title: 'Product not found',
+                message: catalog.isLoading
+                    ? 'The catalog is still loading…'
+                    : 'This listing may no longer be available.',
+                actionLabel: catalog.isLoading ? null : 'Browse catalog',
+                onAction: () => context.go(Routes.catalog),
+              ),
       );
     }
 

@@ -5,10 +5,13 @@ import 'package:provider/provider.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/utils/offline_feedback.dart';
 import '../../models/product.dart';
 import '../../providers/products_provider.dart';
+import '../../services/connectivity_service.dart';
 import '../../widgets/gz_app_bar.dart';
 import '../../widgets/gz_drawer.dart';
+import '../../widgets/offline_views.dart';
 import '../../widgets/product_card.dart';
 import '../../widgets/product_image.dart';
 import '../../widgets/section_title.dart';
@@ -42,12 +45,17 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final ProductsProvider catalog = context.watch<ProductsProvider>();
+    final ConnectivityService connectivity = context.watch<ConnectivityService>();
+    final bool offline = connectivity.isOffline;
+    void retryCatalog() {
+      retryOnlineContent(context, reload: catalog.retry);
+    }
 
     return Scaffold(
       appBar: const GzAppBar(),
       drawer: const GzDrawer(),
       body: RefreshIndicator(
-        onRefresh: () => catalog.retry(),
+        onRefresh: () => retryOnlineContent(context, reload: catalog.retry),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.zero,
@@ -58,24 +66,62 @@ class _HomeScreenState extends State<HomeScreen> {
               page: _page,
               onPageChanged: (int index) => setState(() => _page = index),
               products: catalog.featured,
+              offline: offline,
+              loading:
+                  connectivity.isChecking ||
+                  (catalog.status == CatalogStatus.loading &&
+                      catalog.featured.isEmpty),
+              hasError: catalog.status == CatalogStatus.error,
+              onRetry: retryCatalog,
             ),
             const SizedBox(height: 12),
             _Categories(),
             const SizedBox(height: 26),
-            if (catalog.status == CatalogStatus.loading)
+            if (offline && !catalog.hasData)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: OfflinePlaceholderCard(
+                  message:
+                      'No internet connection. Unable to load products.',
+                  onRetry: retryCatalog,
+                ),
+              )
+            else if (catalog.status == CatalogStatus.loading &&
+                !catalog.hasData)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 40),
                 child: LoadingView(message: 'Loading products…'),
               )
-            else if (catalog.status == CatalogStatus.error)
+            else if (catalog.status == CatalogStatus.error &&
+                !catalog.hasData)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: ErrorView(
-                  message: catalog.errorMessage ?? 'Check your connection.',
-                  onRetry: catalog.retry,
-                ),
+                child: offline
+                    ? OfflinePlaceholderCard(
+                        message:
+                            'No internet connection. Unable to load products.',
+                        onRetry: retryCatalog,
+                      )
+                    : ErrorView(
+                        message:
+                            catalog.errorMessage ?? 'Check your connection.',
+                        onRetry: retryCatalog,
+                      ),
               )
             else ...<Widget>[
+              if (offline)
+                OfflineNotice(
+                  margin: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  message: "You're offline. Showing saved catalog data.",
+                  onRetry: retryCatalog,
+                )
+              else if (catalog.fromCache || catalog.errorMessage != null)
+                OfflineNotice(
+                  margin: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  message:
+                      "Couldn't refresh the catalog. Showing saved data.",
+                  onRetry: retryCatalog,
+                ),
               SectionTitle(
                 title: 'Popular products',
                 actionLabel: 'All',
@@ -212,12 +258,20 @@ class _HeroCarousel extends StatelessWidget {
     required this.page,
     required this.onPageChanged,
     required this.products,
+    required this.offline,
+    required this.loading,
+    required this.hasError,
+    required this.onRetry,
   });
 
   final PageController controller;
   final int page;
   final ValueChanged<int> onPageChanged;
   final List<Product> products;
+  final bool offline;
+  final bool loading;
+  final bool hasError;
+  final VoidCallback onRetry;
 
   static const List<String> _taglines = <String>[
     'Create your\nmasterpiece',
@@ -227,8 +281,27 @@ class _HeroCarousel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (offline) {
+      return OfflinePlaceholderCard(
+        margin: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+        message: 'No internet connection. Unable to load banner.',
+        onRetry: onRetry,
+      );
+    }
     if (products.isEmpty) {
-      return const SizedBox(height: 430);
+      if (loading) {
+        return const ContentLoadingCard(
+          message: 'Loading promo…',
+          margin: EdgeInsets.fromLTRB(20, 0, 20, 8),
+        );
+      }
+      return OfflinePlaceholderCard(
+        margin: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+        message: hasError
+            ? 'Unable to load banner. Check your connection and try again.'
+            : 'Banner is unavailable right now.',
+        onRetry: onRetry,
+      );
     }
     return Column(
       children: <Widget>[

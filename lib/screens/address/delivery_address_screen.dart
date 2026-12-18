@@ -9,11 +9,14 @@ import 'package:provider/provider.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/utils/offline_feedback.dart';
 import '../../models/delivery_address.dart';
 import '../../providers/addresses_provider.dart';
 import '../../providers/profile_provider.dart';
+import '../../services/connectivity_service.dart';
 import '../../services/geocoding_service.dart';
 import '../../widgets/gz_app_bar.dart';
+import '../../widgets/offline_views.dart';
 import '../../widgets/state_views.dart';
 
 /// Screen 1: pan the map, let the center pin pick the exact spot, then save
@@ -70,6 +73,8 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
   @override
   Widget build(BuildContext context) {
     final ProfileProvider profile = context.watch<ProfileProvider>();
+    final ConnectivityService connectivity = context.watch<ConnectivityService>();
+    final bool offline = connectivity.isOffline;
 
     if (!profile.isSignedIn) {
       return Scaffold(
@@ -111,18 +116,32 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
         children: <Widget>[
           SizedBox(
             height: mapHeight,
-            child: _MapPanel(
-              map: _map,
-              initialCenter: LatLng(_lat, _lng),
-              initialZoom: _editingId == null && _addressLine.text.isEmpty
-                  ? 13
-                  : 17,
-              loading: _loadingAddress,
-              onReady: _onMapReady,
-              onPositionChanged: _onPositionChanged,
-              onZoomIn: () => _zoomBy(1),
-              onZoomOut: () => _zoomBy(-1),
-            ),
+            child: offline
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                    child: Center(
+                      child: SingleChildScrollView(
+                        child: OfflinePlaceholderCard(
+                          message:
+                              'No internet connection. Map preview unavailable — enter the address manually below.',
+                          retryLabel: 'Reload',
+                          onRetry: () => recheckConnectivity(context),
+                        ),
+                      ),
+                    ),
+                  )
+                : _MapPanel(
+                    map: _map,
+                    initialCenter: LatLng(_lat, _lng),
+                    initialZoom: _editingId == null && _addressLine.text.isEmpty
+                        ? 13
+                        : 17,
+                    loading: _loadingAddress,
+                    onReady: _onMapReady,
+                    onPositionChanged: _onPositionChanged,
+                    onZoomIn: () => _zoomBy(1),
+                    onZoomOut: () => _zoomBy(-1),
+                  ),
           ),
           Expanded(
             child: ListView(
@@ -310,6 +329,16 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
 
   Future<void> _reverseGeocode(double lat, double lng) async {
     final int request = ++_requestId;
+    if (context.read<ConnectivityService>().isOffline) {
+      if (mounted) {
+        setState(() {
+          _loadingAddress = false;
+          _geoError =
+              'No internet connection. Try again when you are online or enter the address manually.';
+        });
+      }
+      return;
+    }
     if (mounted) {
       setState(() {
         _loadingAddress = true;
@@ -320,11 +349,13 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
     if (!mounted || request != _requestId) {
       return;
     }
+    final bool offline = context.read<ConnectivityService>().isOffline;
     setState(() {
       _loadingAddress = false;
       if (result == null) {
-        _geoError =
-            'Could not find this address. Move the pin or enter it manually.';
+        _geoError = offline
+            ? 'No internet connection. Try again when you are online or enter the address manually.'
+            : 'Could not find this address. Move the pin or enter it manually.';
         return;
       }
       _hasCoordinates = true;
@@ -367,7 +398,9 @@ class _DeliveryAddressScreenState extends State<DeliveryAddressScreen> {
       _hasCoordinates = true;
       _lat = address.lat!;
       _lng = address.lng!;
-      if (moveMap && _mapReady) {
+      if (moveMap &&
+          _mapReady &&
+          !context.read<ConnectivityService>().isOffline) {
         _map.move(LatLng(_lat, _lng), 17);
       }
     } else {

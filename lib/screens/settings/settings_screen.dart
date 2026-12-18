@@ -6,6 +6,7 @@ import '../../core/config/api_config.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/utils/offline_feedback.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/products_provider.dart';
 import '../../providers/profile_provider.dart';
@@ -100,7 +101,10 @@ class SettingsScreen extends StatelessWidget {
             ),
             title: Text('Refresh catalog', style: AppTextStyles.body),
             subtitle: Text(ApiConfig.baseUrl, style: AppTextStyles.caption),
-            onTap: () => context.read<ProductsProvider>().retry(),
+            onTap: () => retryOnlineContent(
+              context,
+              reload: context.read<ProductsProvider>().retry,
+            ),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,

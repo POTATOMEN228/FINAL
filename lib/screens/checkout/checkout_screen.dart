@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/auth_guard.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/offline_feedback.dart';
 import '../../models/cart_item.dart';
 import '../../models/delivery_address.dart';
 import '../../models/order.dart';
@@ -16,7 +17,9 @@ import '../../providers/cart_provider.dart';
 import '../../providers/orders_provider.dart';
 import '../../providers/payment_methods_provider.dart';
 import '../../providers/profile_provider.dart';
+import '../../services/connectivity_service.dart';
 import '../../widgets/gz_app_bar.dart';
+import '../../widgets/offline_views.dart';
 import '../../widgets/product_image.dart';
 import '../../widgets/state_views.dart';
 
@@ -35,6 +38,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Widget build(BuildContext context) {
     final CartProvider cart = context.watch<CartProvider>();
     final ProfileProvider profile = context.watch<ProfileProvider>();
+    final ConnectivityService connectivity = context.watch<ConnectivityService>();
     final List<CartItem> items = cart.selectedItems;
     final DeliveryAddress? selectedAddress = context
         .watch<AddressesProvider>()
@@ -70,6 +74,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     color: Theme.of(context).colorScheme.primary,
                   ),
                 ),
+                if (connectivity.isOffline) ...<Widget>[
+                  const SizedBox(height: 14),
+                  OfflineNotice(
+                    message:
+                        'You are offline. Connect to the internet to place your order.',
+                    onRetry: () => recheckConnectivity(context),
+                  ),
+                ],
                 const SizedBox(height: 18),
                 _RecipientCard(
                   profile: profile,
@@ -131,6 +143,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     ProfileProvider profile,
     String address,
   ) async {
+    if (!await requireOnline(
+      context,
+      message:
+          'No internet connection. Connect to the internet to place your order.',
+    )) {
+      return;
+    }
+    if (!context.mounted) {
+      return;
+    }
     if (!profile.isSignedIn) {
       await ensureSignedIn(context, next: Routes.checkout);
       return;
